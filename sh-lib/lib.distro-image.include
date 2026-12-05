@@ -281,7 +281,7 @@ DistroImageProjectContextVariables(){
 	buildBuffer="`
 
 		DistroSystemContext --project-index-provides-merged "$MDSC_PRJ_NAME" \
-		awk -v filter="$filter" 'index($3,filter)==1 { out = $2 " " $3; if (!seen[out]++) print out }' \
+		awk -v filter="$filter" 'index($3,filter)==1 { out = $2 " " $3; if (!seen[out]++) print out  ;}' \
 		| sed 's/:/ /; s/:/ /; s/:/ /; s/:/ /' | cut -d" " -f1,4- \
 		| while read -r declaredAt variableName operationType variableValue ; do
 			[ full != "$MDSC_DETAIL" ] || echo "$MDSC_CMD: input: $variableName $operationType $variableValue" >&2
@@ -498,12 +498,12 @@ DistroImageCheckSourcePath(){
 				[ full != "$MDSC_DETAIL" ] || echo ">> $MDSC_CMD check wildcard path: " $check "$MDSC_SOURCE/$checkProject/$sourcePath" >&2
 				if [ $check "$MDSC_SOURCE/$checkProject/$sourcePath" ] ; then
 					if [ "$sourceName" = "**" ] || grep -q -x "$declaredAt" <( 
-						DistroSystemContext --project-index-sequence "$checkProject"  awk '!x[$2]++ { print $2 }' 
+						DistroSystemContext --project-index-sequence "$checkProject"  awk '!x[$2]++ { print $2 ; }' 
 					) ; then
 						echo "$declaredAt" "$checkProject" "$sourcePath" "$@"
 					fi
 				fi
-			done < <( DistroSystemContext --project-index-sequence "$MDSC_PRJ_NAME" awk '!x[$2]++ { print $2 }' )
+			done < <( DistroSystemContext --project-index-sequence "$MDSC_PRJ_NAME" awk '!x[$2]++ { print $2 ; }' )
 		)"
 	
 		if [ -n "${commandOutput:0:1}" ] ; then

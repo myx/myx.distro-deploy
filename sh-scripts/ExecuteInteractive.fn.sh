@@ -62,7 +62,7 @@ ExecuteInteractive(){
 			--line-prefix 'DistroSshConnect ' \
 			--line-suffix ' ;' \
 			-t ${targetArguments[@]+"${targetArguments[@]}"} \
-		| awk '{ print "ExecuteInteractive --project", $1, $2, substr($0, index($0, $3)) }'
+		| awk '{ print "ExecuteInteractive --project", $1, $2, substr($0, index($0, $3)) ; }'
 	)"
 	# | cut -d" " -f 2,3,1,4- # cut can't reorder columns
 	

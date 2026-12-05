@@ -46,7 +46,7 @@ InstallPrepareScriptInternalPrintScriptFiles(){
 			elif tail -r /dev/null >/dev/null 2>&1; then
 				tail -r
 			else
-				awk '{ a[++n] = $0 } END { for (i = n; i >= 1; --i) print a[i] }'
+				awk '{ a[++n] = $0 ; } END { for (i = n; i >= 1; --i) print a[i] ; }'
 			fi
 		}
 		# | tail -r ;

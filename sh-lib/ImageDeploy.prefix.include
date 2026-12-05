@@ -128,7 +128,7 @@ DeployTaskCleanup(){
 trap DeployTaskCleanup EXIT
 
 if case "$(uname)" in \
-     Linux)   awk '/^MemTotal:/ {exit ($2 < 4194304)}' /proc/meminfo ;; \
+     Linux)   awk '/^MemTotal:/ { exit ($2 < 4194304) ; }' /proc/meminfo ;; \
      Darwin)  test $(( $(sysctl -n hw.memsize) / 1024 )) -ge 4194304 ;; \
      FreeBSD) test $(( $(sysctl -n hw.physmem) / 1024 )) -ge 4194304 ;; \
      *)       false ;; \
