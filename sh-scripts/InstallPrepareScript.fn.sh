@@ -2,7 +2,7 @@
 
 if [ -z "$MMDAPP" ] ; then
 	set -e
-	export MMDAPP="$( cd $(dirname "$0")/../../../.. ; pwd )"
+	export MMDAPP="$( cd "$( dirname "$0" )/../../../.." && pwd )"
 	echo "$0: Working in: $MMDAPP" >&2
 	[ -d "$MMDAPP/.local" ] || ( echo "⛔ ERROR: expecting '.local' directory." >&2 && exit 1 )
 fi
@@ -134,7 +134,7 @@ InstallPrepareScriptInternalPrintScript(){
 	echo "$fileNames" \
 	| while read -r fileName ; do
 		# local SC_HASH="BLK_$(cat "$fileName" | md5)" # <<< Linux doesn't support md5.
-		local SC_HASH="BLK_$(cksum < "$fileName" | cut -d' ' -f1,2 | tr ' ' '_')"
+		local SC_HASH="BLK_$(cksum < "$fileName" | awk '{ print $1 "_" $2 ; }')"
 		local SC_NAME="${fileName##*/}"
 
 		echo

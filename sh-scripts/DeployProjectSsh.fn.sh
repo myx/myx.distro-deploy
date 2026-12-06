@@ -2,7 +2,7 @@
 
 if [ -z "$MMDAPP" ] ; then
 	set -e
-	export MMDAPP="$( cd $(dirname "$0")/../../../.. ; pwd )"
+	export MMDAPP="$( cd "$( dirname "$0" )/../../../.." && pwd )"
 	echo "$0: Working in: $MMDAPP" >&2
 	[ -d "$MMDAPP/.local" ] || ( echo "⛔ ERROR: expecting '.local' directory." >&2 && exit 1 )
 fi
@@ -55,7 +55,7 @@ DeployProjectSshInternalPrintRemoteScript(){
 	## check if scripts (exec) are needed
 	##
 	if [ "$deployType" != "sync" ] ; then
-		if [ "true" = "$prepareScript" ] || [ "auto" = "$prepareScript" -a  ! -f "$cacheFolder/exec"  ] ; then
+		if [ "true" = "$prepareScript" ] || { [ "auto" = "$prepareScript" ] && [ ! -f "$cacheFolder/exec" ] ; } ; then
 			Require InstallPrepareScript
 			InstallPrepareScript --project "$MDSC_PRJ_NAME" $MATCH_SCRIPT_FILTER --to-file "$cacheFolder/exec"
 		fi
@@ -69,7 +69,7 @@ DeployProjectSshInternalPrintRemoteScript(){
 	## check if files (sync) are needed
 	##
 	if [ "$deployType" != "exec" ] ; then
-		if [ "true" = "$prepareFiles" ] || [ "auto" = "$prepareFiles" -a  ! -d "$cacheFolder/sync"  ] ; then
+		if [ "true" = "$prepareFiles" ] || { [ "auto" = "$prepareFiles" ] && [ ! -d "$cacheFolder/sync" ] ; } ; then
 			Require InstallPrepareFiles
 			InstallPrepareFiles --project "$MDSC_PRJ_NAME" --to-directory "$cacheFolder/sync"
 		fi
@@ -669,7 +669,7 @@ DeployProjectSsh(){
 					set +e ; return 1
 				fi
 				local outputPath="$cacheFolder/exec"
-				if [ "true" = "$prepareScript" ] || [ "auto" = "$prepareScript" -a  ! -f "$outputPath"  ] ; then
+				if [ "true" = "$prepareScript" ] || { [ "auto" = "$prepareScript" ] && [ ! -f "$outputPath" ] ; } ; then
 					Require InstallPrepareScript
 					InstallPrepareScript --project "$MDSC_PRJ_NAME" $MATCH_SCRIPT_FILTER --to-file "$outputPath"
 				fi

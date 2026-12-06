@@ -34,7 +34,7 @@ DistroSshConnect(){
 	local extraArguments="$@"
 
 	if [ -z "$useSshHome" ] ; then
-		useSshHome="$( echo ~/.ssh )"
+		useSshHome="$HOME/.ssh"
 	elif [ "$useSshHome" = "${useSshHome#'/'}" ] ; then
 		useSshHome="$MMDAPP/source/${useSshHome#$MMDAPP/source/}"
 	fi
@@ -206,7 +206,7 @@ DistroImageExtractSshConnections(){
 		sshArgs="${setSshArgs:-$useSshArgs}"
 		
 		if [ -z "$sshHome" ]; then
-			sshHome="$( echo ~/.ssh )"
+			sshHome="$HOME/.ssh"
 		fi
 
 		if [ -z "$noTargetColumn" ]; then
@@ -492,7 +492,7 @@ DistroImageCheckSourcePath(){
 
 	local checkProject commandOutput
 
-	if [ "$sourceName" = "*" -o "$sourceName" = "**" ] ; then
+	if [ "$sourceName" = "*" ] || [ "$sourceName" = "**" ] ; then
 		commandOutput="$(
 			while read -r checkProject ; do
 				[ full != "$MDSC_DETAIL" ] || echo ">> $MDSC_CMD check wildcard path: " $check "$MDSC_SOURCE/$checkProject/$sourcePath" >&2
@@ -556,7 +556,7 @@ DistroImageEmbedScript(){ # "1-scriptFileName" "2-changeDir"
 		set +e ; return 1
 	fi
 	if [ ! -f "$1" ] ; then
-		echo "$MDSC_CMD: ⛔ ERROR: script file is does not exist: ${scriptFileName#$MMDAPP}" >&2
+		echo "$MDSC_CMD: ⛔ ERROR: script file is does not exist: ${1#$MMDAPP}" >&2
 		set +e ; return 1
 	fi
 	if [ -z "$2" ] ; then

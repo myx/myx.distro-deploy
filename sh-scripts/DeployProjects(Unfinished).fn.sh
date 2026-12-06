@@ -2,7 +2,7 @@
 
 if [ -z "$MMDAPP" ] ; then
 	set -e
-	export MMDAPP="$( cd $(dirname "$0")/../../../.. ; pwd )"
+	export MMDAPP="$( cd "$( dirname "$0" )/../../../.." && pwd )"
 	echo "$0: Working in: $MMDAPP" >&2
 	[ -d "$MMDAPP/.local" ] || ( echo "⛔ ERROR: expecting '.local' directory." >&2 && exit 1 )
 fi
@@ -84,7 +84,7 @@ DeployProjectSsh(){
 					set +e ; return 1
 				fi
 				local outputPath="$MMDAPP/output/deploy/$projectName/sync"
-				if [ "true" = "$doFiles" ] || [ "auto" = "$doFiles" -a  ! -d "$outputPath"  ] ; then
+				if [ "true" = "$doFiles" ] || { [ "auto" = "$doFiles" ] && [ ! -d "$outputPath" ] ; } ; then
 					require InstallPrepareFiles
 					InstallPrepareFiles --project "$projectName" --to-directory "$outputPath"
 				fi
@@ -113,7 +113,7 @@ DeployProjectSsh(){
 					set +e ; return 1
 				fi
 				local outputPath="$MMDAPP/output/deploy/$projectName/exec"
-				if [ "true" = "$doScripts" ] || [ "auto" = "$doScripts" -a  ! -f "$outputPath"  ] ; then
+				if [ "true" = "$doScripts" ] || { [ "auto" = "$doScripts" ] && [ ! -f "$outputPath" ] ; } ; then
 					Require InstallPrepareScript
 					InstallPrepareScript --project "$projectName" --to-file "$outputPath"
 				fi

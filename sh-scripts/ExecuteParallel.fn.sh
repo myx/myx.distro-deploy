@@ -2,7 +2,7 @@
 
 if [ -z "$MMDAPP" ] ; then
 	set -e
-	export MMDAPP="$( cd $(dirname "$0")/../../../.. ; pwd )"
+	export MMDAPP="$( cd "$( dirname "$0" )/../../../.." && pwd )"
 	echo "$0: Working in: $MMDAPP" >&2
 	[ -d "$MMDAPP/.local" ] || ( echo "⛔ ERROR: expecting '.local' directory." >&2 && exit 1 )
 fi
@@ -163,7 +163,7 @@ ExecuteParallel(){
 				>&2
 		;;
 		--execute-script)
-			executeCommand="$(cat "$executeScriptName")"
+			executeCommand="$(< "$executeScriptName" )"
 			sshTargets="$( 
 				local _ sshOptions
 				echo "$sshTargets" | while read -r _ _ sshOptions ; do 

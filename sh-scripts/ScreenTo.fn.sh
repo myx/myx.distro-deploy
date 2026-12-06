@@ -2,7 +2,7 @@
 
 if [ -z "$MMDAPP" ] ; then
 	set -e
-	export MMDAPP="$( cd $(dirname "$0")/../../../.. ; pwd )"
+	export MMDAPP="$( cd "$( dirname "$0" )/../../../.." && pwd )"
 	echo "$0: Working in: $MMDAPP" >&2
 	[ -d "$MMDAPP/.local" ] || ( echo "⛔ ERROR: expecting '.local' directory." >&2 && exit 1 )
 fi
@@ -66,7 +66,7 @@ ScreenTo(){
 		set +e ; return 1
 	fi
 	
-	if [ "$targets" != "$( echo "$targets" | head -n 1 )" ] ; then
+	if [ "$targets" != "${targets%%$'\n'*}" ] ; then
 		echo "> 🌐 $MDSC_CMD: 🙋 STOP: More than one match! Matching targets:" >&2
 		printf "%s\n" "$( echo "$targets" | sed -e 's|^|    |g' )" >&2
 		set +e ; return 2
