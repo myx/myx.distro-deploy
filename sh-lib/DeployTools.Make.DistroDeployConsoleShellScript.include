@@ -8,7 +8,7 @@ cat <<- 'DISTROCONSOLE'
 
 	if [ -z "$MMDAPP" ] || [ ! -d "$MMDAPP" ] ; then
 		## Quoted and &&-chained: an unquoted $(dirname "$0") word-splits on a workspace path containing a space, leaving the console with the wrong MMDAPP.
-		MMDAPP="$( ( cd "$( dirname "$0" )" && pwd ) )" || MMDAPP=""
+		MMDAPP="$( ( cd "$( dirname "$0" )" && pwd ) )" || :
 		if [ -z "$MMDAPP" ] ; then
 			echo "⛔ ERROR: cannot resolve this console's own directory from '$0'." >&2
 			exit 1
