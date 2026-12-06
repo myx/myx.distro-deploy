@@ -130,9 +130,9 @@ DeployProjectSsh(){
 					echo "ERROR: DeployProjectSsh: no options allowed after --print-ssh-target option ($@)" >&2
 					set +e ; return 1
 				fi
-				ListProjectProvides "$projectName" --print-no-project | grep 'deploy-ssh-target:' | sed 's|deploy-ssh-target:||' | while read -r sshTarget ; do
-					local sshHost="`echo "$sshTarget" | sed 's,:.*$,,'`"
-					local sshPort="`echo "$sshTarget" | sed 's,^.*:,,'`"
+				ListProjectProvides "$projectName" --print-no-project | awk '/deploy-ssh-target:/ { sub(/deploy-ssh-target:/, "") ; print ; }' | while read -r sshTarget ; do
+					local sshHost="${sshTarget%%:*}"
+					local sshPort="${sshTarget##*:}"
 					printf 'ssh %s -p %s\n' "$sshHost" "$sshPort"
 				done
 				return 0

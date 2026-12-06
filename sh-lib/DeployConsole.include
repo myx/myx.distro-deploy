@@ -33,9 +33,9 @@ case "$1" in
 		set -- --start-.local-tools-console "$@"
 	;;
 	--start-*-tools-console)
-		local type=${1#--start-}; type=${type%-tools-console}
-		local file="$MDLT_ORIGIN/myx/myx.distro-$type/sh-lib/console-$type-bashrc.rc"
-		[ "$type" != agents ] || file="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/console-agents-bashrc.rc"
+		local consoleType=${1#--start-}; consoleType=${consoleType%-tools-console}
+		local file="$MDLT_ORIGIN/myx/myx.distro-$consoleType/sh-lib/console-$consoleType-bashrc.rc"
+		[ "$consoleType" != agents ] || file="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/console-agents-bashrc.rc"
 		[ -f "$file" ] || {
 			echo "⛔ ERROR: Deploy: $1 subsystem is not installed in this workspace" >&2
 			set +e ; return 1

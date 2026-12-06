@@ -121,7 +121,7 @@ InstallPrepareFilesInternalPrintScript(){
 						continue
 					fi
 
-					useVariable="` echo "$useVariable" | sed -e 's/[^-A-Za-z0-9_]/\\\\&/g' `"
+					useVariable="$( echo "$useVariable" | sed -e 's/[^-A-Za-z0-9_]/\\\\&/g' )"
 					
 					local sourceText="" editorCode=""
 					for useValue in $useValues ; do
@@ -134,7 +134,7 @@ InstallPrepareFilesInternalPrintScript(){
 						continue
 					fi
 
-					useValues="$( echo "$sourceText" | eval sed $editorCode )"
+					useValues="$( echo "$sourceText" | eval echo "$useVariable" | sed $editorCode )"
 					
 					echo "cat '$targetFullPath/${cloneSourcePath##$sourcePath}$sourceFileName' | tee $useValues > /dev/null"
 					continue					
@@ -274,10 +274,10 @@ InstallPrepareFiles(){
 	while true ; do
 		case "$1" in
 			--project)
-				shift ; DistroSystemContext --select-project MDSC_PRJ_NAME "$1" ; shift
+				DistroSystemContext --select-project MDSC_PRJ_NAME "$2" ; shift 2
 			;;
 			--save-script)
-				shift ; saveScriptTo="$1" ; shift
+				saveScriptTo="$2" ; shift 2
 			;;
 			*)
 				break
@@ -305,7 +305,7 @@ InstallPrepareFiles(){
 				if [ -z "$useVariable" ] ; then
 					echo "$sourceName" "$sourcePath" "$fileName" "$targetPattern"
 				else
-					useVariable="` echo "$useVariable" | sed -e 's/[^-A-Za-z0-9_]/\\\\&/g' `"
+					useVariable="$( sed -e 's/[^-A-Za-z0-9_]/\\\\&/g' )"
 					for useValue in $useValues ; do
 						echo "$sourceName" "$sourcePath" "$fileName" "$( echo "$targetPattern" | sed "s:$useVariable:$useValue:" )"
 					done
@@ -340,12 +340,13 @@ InstallPrepareFiles(){
 
 			mkdir -p "$targetPath"
 			
+			local executeScript
 			if [ -z "$saveScriptTo" ] ; then
-				if ! local executeScript="$( InstallPrepareFilesInternalPrintScript )" ; then
+				if ! executeScript="$( InstallPrepareFilesInternalPrintScript )" ; then
 					echo "$MDSC_CMD: ⛔ ERROR: building image-prepare script!" >&2
 				fi
 			else
-				if ! local executeScript="$( InstallPrepareFilesInternalPrintScript | tee "$saveScriptTo" )" ; then
+				if ! executeScript="$( InstallPrepareFilesInternalPrintScript | tee "$saveScriptTo" )" ; then
 					echo "$MDSC_CMD: ⛔ ERROR: building image-prepare script!" >&2
 				fi
 			fi

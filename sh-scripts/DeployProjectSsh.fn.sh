@@ -169,7 +169,7 @@ DeployProjectSshInternalPrintRemoteScript(){
 	tar -c${compressSetting}f - \
 		${TAR_ARGS_GENERIC-} \
 		-C "$cacheFolder/" \
-		$(echo "$deployType" | sed 's|full|sync exec|') \
+		${deployType/full/sync exec} \
 	| (
 		{ command -v openssl	>/dev/null 2>&1 && {
 			[ -z "$MDSC_DETAIL" ] || echo "$MDSC_CMD: 📦 base64: using \"openssl\" to encode base64" >&2
@@ -237,8 +237,7 @@ DeployProjectSshInternalPrintRemoteScript(){
 				##
 				local declaredAt sourcePath filePath fileName targetPattern useVariable useValues localFileName
 				DistroSystemContext --project-index-provides-merged "$MDSC_PRJ_NAME" \
-				awk -v filter="image-install:clone-deploy-file:$sourcePath:" 'index($3,filter)==1 && !seen[ $2 " " $3 ]++ { print $2 " " $3; }' \
-				| tr ':' ' ' | cut -d" " -f1,4- \
+				awk -v filter="image-install:clone-deploy-file:$sourcePath:" 'index($3,filter)==1 && !seen[ $2 " " $3 ]++ { n = split($3, a, ":") ; printf "%s", $2 ; for (i = 3 ; i <= n ; i++) printf " %s", a[i] ; printf "\n" ; }' \
 				| while read -r declaredAt sourcePath filePath fileName targetPattern useVariable useValues; do
 					localFileName="$cacheFolder/sync/$sourcePath/$filePath/$fileName"
 					if [ ! -f "$localFileName" ] ; then
@@ -250,7 +249,7 @@ DeployProjectSshInternalPrintRemoteScript(){
 						# echo "rsync -rltoD --delete --chmod=ug+rwX 'sync/$sourcePath/$filePath/$fileName' 'sync/$sourcePath/$filePath/$targetPattern' \
 						#	2>&1 | (grep -v --line-buffered -E '>f\\.\\.t\\.+ ' >&2 || :)"
 					else
-						useVariable="` echo "$useVariable" | sed -e 's/[^-A-Za-z0-9_]/\\\\&/g' `"
+						useVariable="$( echo "$useVariable" | sed -e 's/[^-A-Za-z0-9_]/\\\\&/g' )"
 						for useValue in $useValues ; do
 							echo "rsync -rltoD --delete --chmod=ug+rwX 'sync/$sourcePath/$filePath/$fileName' 'sync/$sourcePath/$filePath/` echo "$targetPattern" | sed "s:$useVariable:$useValue:" `' \
 								2>&1 | (grep -v --line-buffered -E '>f\\.\\.t\\.+ ' >&2 || :)"
@@ -301,14 +300,14 @@ DeployProjectSshInternalPrintRemoteScript(){
 				echo "mkdir -p -m 770 '$targetPath'"
 				echo "rsync -iprltOoD --delete --delete-excluded --chmod=ug+rwX --exclude='.*' --exclude='.*/' 'sync/$sourcePath/' '$targetPath' 2>&1 \
 					| (grep --line-buffered -v -E '[\\.>][fd]\\.\\.[t\\.][p\\.][o\\.]\\.+ ' 2>&1 \
-					| awk '{print \"> $sourcePath: \"\$0}' \
+					| awk '{print \"> $sourcePath: \"\$0 ; }' \
 					| tee -a 'host-files-rsync.log' >&2 || :)"
 				echo "mdscRsyncRc=\"\${PIPESTATUS[0]}\" ; [ \"\$mdscRsyncRc\" -eq 0 ] || { echo \"ImageDeploy: ⛔ ERROR: rsync of $sourcePath failed (exit \$mdscRsyncRc)\" >&2 ; exit 1 ; }"
 			else
 				echo "mkdir -p -m 770 '$( dirname $targetPath )'"
 				echo "rsync -iprltoD --delete --chmod=ug+rwX 'sync/$sourcePath' '$targetPath' 2>&1 \
 					| (grep --line-buffered -v -E '[\\.>][fd]\\.\\.[t\\.][p\\.][o\\.]\\.+ ' 2>&1 \
-					| awk '{print \"> $sourcePath: \"\$0}' \
+					| awk '{print \"> $sourcePath: \"\$0 ; }' \
 					| tee -a 'host-files-rsync.log' >&2 || :)"
 				echo "mdscRsyncRc=\"\${PIPESTATUS[0]}\" ; [ \"\$mdscRsyncRc\" -eq 0 ] || { echo \"ImageDeploy: ⛔ ERROR: rsync of $sourcePath failed (exit \$mdscRsyncRc)\" >&2 ; exit 1 ; }"
 			fi
@@ -541,7 +540,7 @@ DeployProjectSsh(){
 	while true ; do
 		case "$1" in
 			--project)
-				shift ; DistroSystemContext --select-project MDSC_PRJ_NAME "$1" ; shift
+				DistroSystemContext --select-project MDSC_PRJ_NAME "$2" ; shift 2
 			;;
 			--ssh-name)
 				shift 2

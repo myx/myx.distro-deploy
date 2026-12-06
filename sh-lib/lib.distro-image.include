@@ -186,10 +186,10 @@ DistroImageExtractSshConnections(){
 	| while read -r projectName sshTarget sshOptions ; do
 		[ -z "$MDSC_DETAIL" ] || echo "+ $MDSC_CMD: $sshTarget, options: $sshOptions" >&2
 
-		sshSpec="$( echo "$sshTarget" | sed 's,^.*@,,' )"
+		sshSpec="${sshTarget##*@}"
 		sshUser="${sshTarget%${sshTarget%@$sshSpec}}"
-		sshName="$( echo "$sshSpec" | sed 's,:.*$,,' )"
-		sshPort="$( echo "$sshSpec" | sed 's,^.*:,,' )"
+		sshName="${sshSpec%%:*}"
+		sshPort="${sshSpec##*:}"
 
 		useSshHost="${setSshHost:-$sshName}"
 		useSshPort="${setSshPort:-$sshPort}"
@@ -393,7 +393,7 @@ DistroImageProjectContextVariables(){
 	fi
 	
 	variableNames="$( 
-		echo "$buildBuffer" | grep -e '^## ## ' | sed -e 's|^## ## ||g' | sort -u 
+		echo "$buildBuffer" | awk '/^## ## / { sub(/^## ## /, "") ; print ; }' | sort -u 
 	)"
 	
 	buildBuffer="`

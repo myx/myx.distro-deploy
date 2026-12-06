@@ -4,5 +4,5 @@
 
 MDSC_BUILD_STARTED="$(date +%s)"
 
-echo "ImagePrepareFiles: 🛠 starting: 👤 $(whoami) @ $(hostname), 📂 working directory: $(pwd)" >&2
+echo "ImagePrepareFiles: 🛠 starting: 👤 $(whoami) @ $(hostname), 📂 working directory: $PWD" >&2
 

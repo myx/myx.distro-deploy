@@ -1,1 +1,1 @@
-echo "ImagePrepareFiles: ⏱ Done. Took: $( echo "$(date +%s)-$MDSC_BUILD_STARTED" | bc ) seconds." >&2
+echo "ImagePrepareFiles: ⏱ Done. Took: $(( $(date +%s) - MDSC_BUILD_STARTED )) seconds." >&2

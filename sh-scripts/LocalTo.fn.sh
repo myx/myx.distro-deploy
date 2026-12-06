@@ -88,7 +88,7 @@ LocalTo(){
 		local MDSC_PRJ_NAME
 		export MDSC_PRJ_NAME
 		DistroSystemContext --select-project MDSC_PRJ_NAME "$projectName"
-		set -x
+		[ full != "$MDSC_DETAIL" ] || set -x
 		bash --rcfile "$MDLT_ORIGIN/myx/myx.distro-${MDSC_INMODE:-source}/sh-lib/console-${MDSC_INMODE:-source}-bashrc.rc" --noprofile
 		#"$MMDAPP/actions/distro/source/console.sh" "$@"
 	)
