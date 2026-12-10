@@ -50,7 +50,7 @@ rigRun(){ ## name, exec exit, rsync exit, exec line, rsync line
 	( cd "$runDir" && PATH="$runDir/bin:$PATH" bash ./remote.sh > out 2> err ) ; printf '%s' "$?" > "$runDir/rc"
 }
 rigHas(){ ## file, text
-	LC_ALL=C grep -q -F -- "$2" "$1" && printf yes || printf no
+	grep -q -F -- "$2" "$1" && printf yes || printf no
 }
 
 echo "-- the generated lines hold up --"
