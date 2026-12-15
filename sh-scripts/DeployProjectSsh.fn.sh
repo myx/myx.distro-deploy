@@ -479,7 +479,7 @@ DeployProjectsSsh(){
 	fi
 
 
-	trap "trap - SIGTERM && kill -- -$$ >/dev/null 2>&1" SIGINT SIGTERM EXIT
+	trap "trap - SIGTERM && kill -- -$$ >/dev/null 2>&1" SIGINT SIGTERM
 
 	eval "$evalList"
 }
