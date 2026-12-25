@@ -1,3 +1,5 @@
 ## The parts of the manager screen this package contributes, in the order they load, one file name on a line.
-## The screen engine is `myx.distro-.local`'s. This console has no screen part of its own yet.
+## The screen engine is `myx.distro-.local`'s.
 ## A comment starts with `#`.
+DeployManagerScreen.Targets.py
+DeployManagerScreen.Projects.py
