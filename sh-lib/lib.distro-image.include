@@ -352,6 +352,32 @@ DistroImageProjectContextVariables(){
 						"$variableName" "$variableValue"
 				;;
 
+				# for each required project that declares both named tokens: ensures array contains <key>=<value>
+				# the value names the two tokens, <key-token>:<value-token>
+				declared)
+					case "$variableValue" in
+						?*:?*) ;;
+						*)
+							echo "$MDSC_CMD: 🙋 WARNING: context variable operation declared:$variableName:$variableValue needs two tokens, <key-token>:<value-token>" >&2
+							continue
+						;;
+					esac
+					local declaredWord
+					DistroSystemContext --project-index-provides-merged "$MDSC_PRJ_NAME" \
+					awk -v keyToken="${variableValue%%:*}:" -v valueToken="${variableValue#*:}:" '
+						index($3,keyToken)==1 { if (!($2 in keyOf)) { keyOf[$2] = substr($3, length(keyToken)+1) ; if (!seen[$2]++) order[++count] = $2 } }
+						index($3,valueToken)==1 { if (!($2 in valueOf)) { valueOf[$2] = substr($3, length(valueToken)+1) ; if (!seen[$2]++) order[++count] = $2 } }
+						END { for (i = 1; i <= count; i++) if ((order[i] in keyOf) && (order[i] in valueOf)) print keyOf[order[i]] "=" valueOf[order[i]] }
+					' \
+					| while read -r declaredWord ; do
+						printf	'[ -z "$VAR_%s" ] && VAR_%s="%q" || echo "$VAR_%s" | grep -q -x "%q" || VAR_%s="$VAR_%s\\n%q"\n' \
+							"$variableName" \
+							"$variableName" "$declaredWord" \
+							"$variableName" "$declaredWord" \
+							"$variableName" "$variableName" "$declaredWord"
+					done
+				;;
+
 				# define from project relative file
 				import|source)
 					local variableValue=$( echo "$variableValue" | tr ':' ' ' \

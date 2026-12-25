@@ -25,6 +25,11 @@ Put these in a project's `Declares` to shape what happens on the target host.
 - `image-install:context-variable:<name>:{import|source}:{.|<projectName>}:<scriptPath>` —
   take the value from a file inside a project.
 	- `image-install:context-variable:HOST_KEY:import:.:ssh/rsa.pub`
+- `image-install:context-variable:<name>:declared:<key-token>:<value-token>` —
+  take the words from what the required projects declare: one word `<key>=<value>` for each
+  project that declares both tokens. A project that declares one of the two gives no word.
+  A fact a project states once then reaches the deploy with no second copy of it.
+	- `image-install:context-variable:USER_EMAIL_LIST:declared:install-user-username:install-user-email`
 - `image-install:deploy-sync-files:<deploySourcePath>:<targetHostPath>` — copy prepared
   files onto the host.
 	- `image-install:deploy-sync-files:data/settings:/usr/local/app/settings`
