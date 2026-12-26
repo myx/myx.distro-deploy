@@ -81,6 +81,9 @@ rigInclude="$MDLT_ORIGIN/myx/myx.distro-deploy/sh-lib/lib.image-install.include"
 rigTasks(){ ## name, folder prepared
 	mkdir -p "$rigTmp/$1/output/deploy/rig-prj/sync/$2"
 	(
+		## stands in for the image library, which would load the caller’s own context
+		DistroImage(){ : ; }
+		MDSC_DETAIL=""
 		. "$rigInclude"
 		DistroSystemContext(){ shift 2 ; printf 'rig-prj rig-at image-install:deploy-sync-files:rig-folder:/rig/target\n' | "$@" ; }
 		MMDAPP="$rigTmp/$1" MDSC_PRJ_NAME=rig-prj MDSC_DETAIL="" ImageInstallProjectSyncTasks > "$rigTmp/$1/out" 2> "$rigTmp/$1/err"
@@ -118,11 +121,13 @@ rigBranch(){ ## case label, option, build status
 		cacheFolder="$rigTmp/branch" MDSC_CMD=rig MDSC_DETAIL=""
 		mkdir -p "$cacheFolder"
 		set +u
-		DeployProjectSshInternalPrintRemoteScript(){ echo built ; return "$rigBuild" ; }
+		## midway: a command inside the build fails, and the lines after it would still succeed
+		DeployProjectSshInternalPrintRemoteScript(){ [ "$rigBuild" != midway ] || false ; echo built ; [ "$rigBuild" != 1 ] ; }
 		rigBuild="$3"
 		eval "rigArm(){
 $( LC_ALL=C awk -v label="$1" 'index($0, label) { seen = 1 ; next ; } seen && /^[\t]*;;/ { exit ; } seen { print ; }' "$rigSource" )
 }"
+		set -e
 		rigArm "$2"
 	) > /dev/null 2>&1
 	printf '%s' "$?"
@@ -131,6 +136,7 @@ rigAssert "a printed script that builds: status 0"            "$( rigBranch '|--
 rigAssert "a printed script that fails to build: status 1"    "$( rigBranch '|--print-full-script)' --print-full-script 1 )" 1
 rigAssert "a saved script that builds: status 0"              "$( rigBranch '|--save-full-script)' --save-full-script 0 )" 0
 rigAssert "a saved script that fails to build: status 1"      "$( rigBranch '|--save-full-script)' --save-full-script 1 )" 1
+rigAssert "a saved script whose build fails midway: status 1" "$( rigBranch '|--save-full-script)' --save-full-script midway )" 1
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ IMAGE DEPLOY REMOTE STATUS CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

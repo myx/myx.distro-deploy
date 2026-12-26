@@ -714,7 +714,7 @@ DeployProjectSsh(){
 				local savedScriptName="$cacheFolder/deploy-script.$deployType.txt"
 				[ -z "$MDSC_DETAIL" ] || echo "$MDSC_CMD: building deploy script: $savedScriptName" >&2
 
-				DeployProjectSshInternalPrintRemoteScript > "$savedScriptName.tmp" || { set +e ; return 1 ; }
+				DeployProjectSshInternalPrintRemoteScript > "$savedScriptName.tmp"
 				mv -f "$savedScriptName.tmp" "$savedScriptName"
 
 				[ -z "$MDSC_DETAIL" ] || echo "$MDSC_CMD: deploy script ready: $savedScriptName" >&2
