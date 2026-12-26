@@ -704,7 +704,7 @@ DeployProjectSsh(){
 
 				executeSleep="false"
 				DeployProjectSshInternalPrintRemoteScript
-				return 0
+				return
 			;;
 			--save-sync-script|--save-exec-script|--save-full-script)
 				deployType="${1#"--save-"}"
@@ -714,7 +714,7 @@ DeployProjectSsh(){
 				local savedScriptName="$cacheFolder/deploy-script.$deployType.txt"
 				[ -z "$MDSC_DETAIL" ] || echo "$MDSC_CMD: building deploy script: $savedScriptName" >&2
 
-				DeployProjectSshInternalPrintRemoteScript > "$savedScriptName.tmp"
+				DeployProjectSshInternalPrintRemoteScript > "$savedScriptName.tmp" || { set +e ; return 1 ; }
 				mv -f "$savedScriptName.tmp" "$savedScriptName"
 
 				[ -z "$MDSC_DETAIL" ] || echo "$MDSC_CMD: deploy script ready: $savedScriptName" >&2

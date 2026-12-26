@@ -112,6 +112,26 @@ $( awk '/echo "\$projectSshTargets" \\$/ { seen = 1 ; } seen { print ; } seen &&
 rigAssert "a script that builds: the deploy exits 0"       "$( rigSsh 0 )" 0
 rigAssert "a script that fails to build: the deploy exits 1" "$( rigSsh 1 )" 1
 
+## the print and save branches of the generator source, with the same stand-in build
+rigBranch(){ ## case label, option, build status
+	(
+		cacheFolder="$rigTmp/branch" MDSC_CMD=rig MDSC_DETAIL=""
+		mkdir -p "$cacheFolder"
+		set +u
+		DeployProjectSshInternalPrintRemoteScript(){ echo built ; return "$rigBuild" ; }
+		rigBuild="$3"
+		eval "rigArm(){
+$( LC_ALL=C awk -v label="$1" 'index($0, label) { seen = 1 ; next ; } seen && /^[\t]*;;/ { exit ; } seen { print ; }' "$rigSource" )
+}"
+		rigArm "$2"
+	) > /dev/null 2>&1
+	printf '%s' "$?"
+}
+rigAssert "a printed script that builds: status 0"            "$( rigBranch '|--print-full-script)' --print-full-script 0 )" 0
+rigAssert "a printed script that fails to build: status 1"    "$( rigBranch '|--print-full-script)' --print-full-script 1 )" 1
+rigAssert "a saved script that builds: status 0"              "$( rigBranch '|--save-full-script)' --save-full-script 0 )" 0
+rigAssert "a saved script that fails to build: status 1"      "$( rigBranch '|--save-full-script)' --save-full-script 1 )" 1
+
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ IMAGE DEPLOY REMOTE STATUS CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1
 fi
