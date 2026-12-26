@@ -75,6 +75,43 @@ rigAssert "old exec line: and exits 0"                    "$( cat "$rigTmp/oldex
 rigRun oldrsync 0 23 "bash ./exec" ""
 rigAssert "old rsync handling: a failed rsync still exits 0" "$( cat "$rigTmp/oldrsync/rc" )" 0
 
+echo "-- a script that cannot be built is no successful deploy --"
+rigInclude="$MDLT_ORIGIN/myx/myx.distro-deploy/sh-lib/lib.image-install.include"
+## the sync tasks of a project that declares one folder, run with or without that folder prepared
+rigTasks(){ ## name, folder prepared
+	mkdir -p "$rigTmp/$1/output/deploy/rig-prj/sync/$2"
+	(
+		. "$rigInclude"
+		DistroSystemContext(){ shift 2 ; printf 'rig-prj rig-at image-install:deploy-sync-files:rig-folder:/rig/target\n' | "$@" ; }
+		MMDAPP="$rigTmp/$1" MDSC_PRJ_NAME=rig-prj MDSC_DETAIL="" ImageInstallProjectSyncTasks > "$rigTmp/$1/out" 2> "$rigTmp/$1/err"
+	)
+	printf '%s' "$?"
+}
+rigAssert "a prepared folder: status 0"                    "$( rigTasks tasks-ok rig-folder )" 0
+rigAssert "and its task is printed"                        "$( cat "$rigTmp/tasks-ok/out" )" "rig-folder /rig/target"
+rigAssert "a declared folder that is absent: status 1"     "$( rigTasks tasks-absent other-folder )" 1
+rigAssert "the generator stops on that status" \
+	"$( rigHas "$rigSource" 'deploySyncFilesTasks="$( ImageInstallProjectSyncTasks )" || { set +e ; return 1 ; }' )" yes
+
+## the ssh loop of the generator source, with a stand-in build that ends with the given status
+rigSsh(){ ## build status
+	(
+		set -e
+		projectSshTargets="rig rig rig-options" cacheFolder="$rigTmp" deployType=full MDSC_CMD=rig
+		compressDeflate=cat compressInflate=cat
+		DeployProjectSshInternalPrintRemoteScript(){ return "$rigBuild" ; }
+		DistroSshConnect(){ cat > /dev/null ; }
+		rigBuild="$1"
+		eval "rigLoop(){
+$( awk '/echo "\$projectSshTargets" \\$/ { seen = 1 ; } seen { print ; } seen && /^[\t]*return/ { exit ; }' "$rigSource" )
+}"
+		rigLoop
+	) > /dev/null 2>&1
+	printf '%s' "$?"
+}
+rigAssert "a script that builds: the deploy exits 0"       "$( rigSsh 0 )" 0
+rigAssert "a script that fails to build: the deploy exits 1" "$( rigSsh 1 )" 1
+
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ IMAGE DEPLOY REMOTE STATUS CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1
 fi

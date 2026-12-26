@@ -83,9 +83,10 @@ DeployProjectSshInternalPrintRemoteScript(){
 		##
 		## select sync tasks
 		##
-		local deploySyncFilesTasks="$( ImageInstallProjectSyncTasks )"
-		local deploySourcePatchScripts="$( ImageInstallProjectDeployPatchScripts --source )"
-		local deployTargetPatchScripts="$( ImageInstallProjectDeployPatchScripts --target )"
+		local deploySyncFilesTasks deploySourcePatchScripts deployTargetPatchScripts
+		deploySyncFilesTasks="$( ImageInstallProjectSyncTasks )" || { set +e ; return 1 ; }
+		deploySourcePatchScripts="$( ImageInstallProjectDeployPatchScripts --source )" || { set +e ; return 1 ; }
+		deployTargetPatchScripts="$( ImageInstallProjectDeployPatchScripts --target )" || { set +e ; return 1 ; }
 	fi
 
 	echo '#!/bin/sh'
@@ -649,7 +650,7 @@ DeployProjectSsh(){
 			--print-sync-tasks)
 				shift
 				ImageInstallProjectSyncTasks "$@"
-				return 0
+				return
 			;;
 			--print-deploy-patch-scripts)
 				shift
@@ -739,17 +740,25 @@ DeployProjectSsh(){
 
 				local _ sshOptions
 				echo "$projectSshTargets" \
-				| while read -r _ _ sshOptions; do
-					echo "$MDSC_CMD: using ssh, options: $sshOptions" >&2
-					if ! DeployProjectSshInternalPrintRemoteScript \
-						| tee "$cacheFolder/deploy-script.$deployType.txt" \
-						| ${compressDeflate} \
-						| eval "DistroSshConnect $sshOptions -T -o PreferredAuthentications=publickey -o ConnectTimeout=15 \"'${compressInflate} | bash'\""
-					then
-						echo "$MDSC_CMD: ⛔ ERROR: ssh target failed, options: $sshOptions" >&2
-					fi
-				done
-				return 0
+				| {
+					local failedTargets=""
+					while read -r _ _ sshOptions; do
+						echo "$MDSC_CMD: using ssh, options: $sshOptions" >&2
+						if ! (
+							set -o pipefail
+							DeployProjectSshInternalPrintRemoteScript \
+							| tee "$cacheFolder/deploy-script.$deployType.txt" \
+							| ${compressDeflate} \
+							| eval "DistroSshConnect $sshOptions -T -o PreferredAuthentications=publickey -o ConnectTimeout=15 \"'${compressInflate} | bash'\""
+						)
+						then
+							echo "$MDSC_CMD: ⛔ ERROR: deploy failed, options: $sshOptions" >&2
+							failedTargets="yes"
+						fi
+					done
+					[ -z "$failedTargets" ]
+				}
+				return
 			;;
 			'')
 				echo "$MDSC_CMD: ⛔ ERROR: --prepare-XXXX --deploy-XXXX options must be specified" >&2
