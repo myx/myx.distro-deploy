@@ -78,7 +78,8 @@ ImageInstallProjectDeployPatchScripts(){
 	| eval $filter \
 	| tr ':' ' ' | cut -d" " -f1,4- \
 	| while read -r $fields ; do
-		DistroImageCheckSourcePath --file "$declaredAt" "$scriptSourceName" "$scriptFile" "$matchPath" \
+		type DistroSourceCheckSourcePath > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-source/sh-lib/DistroSource.CheckSourcePath.include"
+		DistroSourceCheckSourcePath --file "$declaredAt" "$scriptSourceName" "$scriptFile" "$matchPath" \
 		| cut -d" " -f2-
 	done \
 	| awk '!x[$0]++'

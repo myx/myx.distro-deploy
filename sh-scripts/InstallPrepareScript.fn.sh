@@ -127,7 +127,8 @@ InstallPrepareScriptInternalPrintScript(){
 
 	[ "none" = "$MDSC_DETAIL" ] || echo "echo '>> deploy script start, project: $MDSC_PRJ_NAME' >&2"
 
-	DistroImageProjectContextVariables --install --export
+	type DistroSourceProjectContextVariables > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-source/sh-lib/DistroSource.ProjectContextVariables.include"
+	DistroSourceProjectContextVariables --install --export
 
 	echo
 	
@@ -205,7 +206,8 @@ InstallPrepareScript(){
 		;;
 		--print-install-context-variables)
 			shift
-			DistroImageProjectContextVariables --install "$@"
+			type DistroSourceProjectContextVariables > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-source/sh-lib/DistroSource.ProjectContextVariables.include"
+			DistroSourceProjectContextVariables --install "$@"
 			return 0
 		;;
 		--print-script)

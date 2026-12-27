@@ -60,7 +60,8 @@ InstallPrepareFilesInternalPrintScript(){
 	## set variables
 	##
 	[ -z "$MDSC_DETAIL" ] || echo "| $MDSC_CMD: discover context variables and values" >&2
-	DistroImageProjectContextVariables --prepare --export
+	type DistroSourceProjectContextVariables > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-source/sh-lib/DistroSource.ProjectContextVariables.include"
+	DistroSourceProjectContextVariables --prepare --export
 
 	##
 	## sync files from source to output
@@ -323,7 +324,8 @@ InstallPrepareFiles(){
 		;;
 		--print-context-variables)
 			shift
-			DistroImageProjectContextVariables --prepare "$@"
+			type DistroSourceProjectContextVariables > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-source/sh-lib/DistroSource.ProjectContextVariables.include"
+			DistroSourceProjectContextVariables --prepare "$@"
 			return 0
 		;;
 		--print-script)

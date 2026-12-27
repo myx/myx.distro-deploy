@@ -120,7 +120,8 @@ DeployProjectSshInternalPrintRemoteScript(){
 	##
 	## set variables
 	##
-	DistroImageProjectContextVariables --install --export
+	type DistroSourceProjectContextVariables > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-source/sh-lib/DistroSource.ProjectContextVariables.include"
+	DistroSourceProjectContextVariables --install --export
 
 	##
 	## remote host script start
@@ -659,7 +660,8 @@ DeployProjectSsh(){
 			;;
 			--print-context-variables)
 				shift
-				DistroImageProjectContextVariables --install "$@"
+				type DistroSourceProjectContextVariables > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-source/sh-lib/DistroSource.ProjectContextVariables.include"
+				DistroSourceProjectContextVariables --install "$@"
 				return 0
 			;;
 			--print-installer)

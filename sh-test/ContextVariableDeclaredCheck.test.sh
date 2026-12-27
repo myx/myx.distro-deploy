@@ -9,7 +9,7 @@
 set -eu
 
 packageRoot="$( cd "$( dirname "$0" )/.." && pwd )"
-checkLib="$packageRoot/sh-lib/lib.distro-image.include"
+checkLib="$packageRoot/../myx.distro-source/sh-lib/DistroSource.ProjectContextVariables.include"
 failCount=0
 
 checkAssert() {
@@ -23,9 +23,7 @@ checkAssert() {
 	fi
 }
 
-# The library loads its context only where none is loaded: these two stand in for it.
 MDLT_ORIGIN="$packageRoot/../.." ; MDSC_DETAIL= ; MDSC_PRJ_NAME=rig/instance
-DistroDeployContext() { : ; }
 # The index answers with the rows of the case, piped to the reader the caller names, as the real one does.
 DistroSystemContext() { shift 2 ; printf '%s\n' "$checkRows" | "$@" ; }
 . "$checkLib"
@@ -33,7 +31,7 @@ DistroSystemContext() { shift 2 ; printf '%s\n' "$checkRows" | "$@" ; }
 # $1 the variable to print, one word a line joined by |; the rows of the case are in checkRows
 checkValue() {
 	# the builder reads variables it has not set yet, so the strict modes of this check stay outside the subshell
-	( set +eu ; eval "$( DistroImageProjectContextVariables --install --export 2> "$checkErr" )" ; eval "printf '%s\n' \"\${$1-<unset>}\"" | tr '\n' '|' )
+	( set +eu ; eval "$( DistroSourceProjectContextVariables --install --export 2> "$checkErr" )" ; eval "printf '%s\n' \"\${$1-<unset>}\"" | tr '\n' '|' )
 }
 checkErr="$( mktemp "${TMPDIR:-/tmp}/ContextVariableDeclaredCheck.XXXXXX" )"
 trap 'rm -f -- "$checkErr"' EXIT
