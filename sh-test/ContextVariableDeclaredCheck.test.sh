@@ -33,7 +33,7 @@ checkValue() {
 	# the builder reads variables it has not set yet, so the strict modes of this check stay outside the subshell
 	( set +eu ; eval "$( DistroSourceProjectContextVariables --install --export 2> "$checkErr" )" ; eval "printf '%s\n' \"\${$1-<unset>}\"" | tr '\n' '|' )
 }
-checkErr="$( mktemp "${TMPDIR:-/tmp}/ContextVariableDeclaredCheck.XXXXXX" )"
+checkErr="$( mktemp "$packageRoot/sh-test/ContextVariableDeclaredCheck.XXXXXX" )"
 trap 'rm -f -- "$checkErr"' EXIT
 
 checkRows='rig/instance rig/role image-install:context-variable:RIG_MAIL_LIST:declared:install-user-username:install-user-email
