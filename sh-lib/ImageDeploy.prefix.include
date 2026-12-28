@@ -115,7 +115,7 @@ DeployTaskCleanup(){
 	
 	if [ "true" = "$IMAGE_USE_TEMPFS" ] ; then
 		[ -z "$MDSC_DETAIL" ] || echo "ImageDeploy: 🗑 unmounting tempfs..." >&2
-		rm -fR "$MDSC_IMAGE_UNPACK_DIR/*" # do not leak tmpfs memory
+		## the unmount frees the tmpfs memory
 		umount -f "$MDSC_IMAGE_UNPACK_DIR"
 	fi
 	
@@ -126,6 +126,10 @@ DeployTaskCleanup(){
 }
 
 trap DeployTaskCleanup EXIT
+## A POSIX sh runs no EXIT trap when a signal ends it: a dropped connection or a stopped run exits through these.
+trap 'exit 129' HUP
+trap 'exit 130' INT
+trap 'exit 143' TERM
 
 if case "$(uname)" in \
      Linux)   awk '/^MemTotal:/ { exit ($2 < 4194304) ; }' /proc/meminfo ;; \
