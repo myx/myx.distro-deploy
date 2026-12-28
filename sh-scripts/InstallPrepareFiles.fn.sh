@@ -115,7 +115,7 @@ InstallPrepareFilesInternalPrintScript(){
 			| while read -r sourceName sourcePath mergePath filterGlob ; do
 				local targetFullPath="./${mergePath##/}"
 				local sourceName cloneSourcePath sourceFileName targetPattern useVariable useValues
-				[ -z "${allCloneTasks:0:1}" ] || echo "$allCloneTasks" | grep "^$sourceName $sourcePath " \
+				[ -z "${allCloneTasks:0:1}" ] || echo "$allCloneTasks" | { grep "^$sourceName $sourcePath " || [ $? -eq 1 ] ; } \
 				| while read  -r sourceName cloneSourcePath sourceFileName targetPattern useVariable useValues; do
 					if [ -z "$useVariable" ] ; then
 						echo "cp -f '$targetFullPath/${cloneSourcePath##$sourcePath}$sourceFileName' '$targetFullPath/$targetPattern'"
@@ -158,7 +158,7 @@ InstallPrepareFilesInternalPrintScript(){
 	[ -z "${allSyncFolders:0:1}" ] || echo "$allSyncFolders" \
 	| while read -r sourceName sourcePath mergePath filterGlob ; do
 		local matchSourceName sourcePath scriptSourceName scriptName
-		[ -z "${allSourceScripts:0:1}" ] || echo "$allSourceScripts" | grep -e "^$sourceName " | cut -d" " -f2- \
+		[ -z "${allSourceScripts:0:1}" ] || echo "$allSourceScripts" | { grep -e "^$sourceName " || [ $? -eq 1 ] ; } | cut -d" " -f2- \
 		| while read -r matchSourcePath scriptSourceName scriptName ; do
 			case "${matchSourcePath##/}/" in
 				"${sourcePath##/}/"*)
