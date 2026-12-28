@@ -81,9 +81,10 @@ ImageInstallProjectDeployPatchScripts(){
 		type DistroSourceCheckSourcePath > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-source/sh-lib/DistroSource.CheckSourcePath.include"
 		DistroSourceCheckSourcePath --file "$declaredAt" "$scriptSourceName" "$scriptFile" "$matchPath" \
 		| cut -d" " -f2-
+		[ "${PIPESTATUS[0]}" = "0" ] || exit 1
 	done \
 	| awk '!x[$0]++'
-	return 0
+	[ "${PIPESTATUS[4]}" = "0" ] || { set +e ; return 1 ; }
 }
 
 # main shell command

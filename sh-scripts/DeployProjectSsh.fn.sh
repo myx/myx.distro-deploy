@@ -210,6 +210,7 @@ DeployProjectSshInternalPrintRemoteScript(){
 		| while read -r scriptSourceName scriptFile sourcePath; do
 			DistroImageEmbedScript "$MMDAPP/source/$scriptSourceName/$scriptFile" "sync/$sourcePath"
 		done
+		[ "${PIPESTATUS[0]}" = "0" ] || { set +e ; return 1 ; }
 
 		##
 		## for every sync task
@@ -292,12 +293,18 @@ DeployProjectSshInternalPrintRemoteScript(){
 		| while read -r scriptSourceName scriptFile sourcePath; do
 			DistroImageEmbedScript "$MMDAPP/source/$scriptSourceName/$scriptFile" "sync/$sourcePath"
 		done
+		[ "${PIPESTATUS[0]}" = "0" ] || { set +e ; return 1 ; }
 
 		##
 		## sync processed files
 		##
 		[ -z "${deploySyncFilesTasks:0:1}" ] || echo "$deploySyncFilesTasks" \
 		| while read -r sourcePath targetPath; do
+
+			## the remote script quotes both paths with apostrophes
+			case "$sourcePath$targetPath" in
+				*\'*) echo "$MDSC_CMD: ⛔ ERROR: a sync path holds an apostrophe: $sourcePath $targetPath" >&2 ; exit 1 ;;
+			esac
 
 			if [ -d "$cacheFolder/sync/$sourcePath" ] ; then
 				echo "mkdir -p -m 770 '$targetPath'"
@@ -316,6 +323,7 @@ DeployProjectSshInternalPrintRemoteScript(){
 			fi
 
 		done
+		[ "${PIPESTATUS[1]:-0}" = "0" ] || { set +e ; return 1 ; }
 
 		##
 		## execute deploy after (deploy applied) script
@@ -325,6 +333,7 @@ DeployProjectSshInternalPrintRemoteScript(){
 		| while read -r scriptSourceName scriptFile sourcePath; do
 			DistroImageEmbedScript "$MMDAPP/source/$scriptSourceName/$scriptFile" "."
 		done
+		[ "${PIPESTATUS[0]}" = "0" ] || { set +e ; return 1 ; }
 
 	fi
 
