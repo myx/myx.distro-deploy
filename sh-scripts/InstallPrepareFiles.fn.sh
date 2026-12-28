@@ -340,16 +340,19 @@ InstallPrepareFiles(){
 				set +e ; return 1
 			fi
 
-			mkdir -p "$targetPath"
+			## the callers test this status, so set -e is off in here: each failure returns by itself
+			mkdir -p "$targetPath" || { set +e ; return 1 ; }
 			
 			local executeScript
 			if [ -z "$saveScriptTo" ] ; then
 				if ! executeScript="$( InstallPrepareFilesInternalPrintScript )" ; then
 					echo "$MDSC_CMD: ⛔ ERROR: building image-prepare script!" >&2
+					set +e ; return 1
 				fi
 			else
-				if ! executeScript="$( InstallPrepareFilesInternalPrintScript | tee "$saveScriptTo" )" ; then
+				if ! executeScript="$( set -o pipefail ; InstallPrepareFilesInternalPrintScript | tee "$saveScriptTo" )" ; then
 					echo "$MDSC_CMD: ⛔ ERROR: building image-prepare script!" >&2
+					set +e ; return 1
 				fi
 			fi
 			
@@ -362,13 +365,15 @@ InstallPrepareFiles(){
 					echo "$MDSC_CMD: using temp: $tempDirectory" >&2
 					if ! ( set -e ; cd "$tempDirectory" ; eval "$executeScript" ) ; then
 						echo "$MDSC_CMD: ⛔ ERROR: executing image-prepare script!" >&2
+						exit 1 ## before the sync: it deletes what the folder lacks
 					fi
 					rsync -iprltOoD --delete --chmod=ug+rwX "$tempDirectory/" "$targetPath" 2>&1 \
 						| (grep -v --line-buffered -E '^>f\.\.t\.+ ' >&2 || :)
-				)
+				) || { set +e ; return 1 ; }
 			else
 				if ! ( set -e ; cd "$targetPath" ; eval "$executeScript" ) ; then
 					echo "$MDSC_CMD: ⛔ ERROR: executing image-prepare script!" >&2
+					set +e ; return 1
 				fi
 			fi
 

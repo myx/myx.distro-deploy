@@ -71,7 +71,7 @@ DeployProjectSshInternalPrintRemoteScript(){
 	if [ "$deployType" != "exec" ] ; then
 		if [ "true" = "$prepareFiles" ] || { [ "auto" = "$prepareFiles" ] && [ ! -d "$cacheFolder/sync" ] ; } ; then
 			Require InstallPrepareFiles
-			InstallPrepareFiles --project "$MDSC_PRJ_NAME" --to-directory "$cacheFolder/sync"
+			InstallPrepareFiles --project "$MDSC_PRJ_NAME" --to-directory "$cacheFolder/sync" || { set +e ; return 1 ; }
 		fi
 		if [ ! -d "$cacheFolder/sync" ] ; then
 			echo "$MDSC_CMD: ⛔ ERROR: no installer files found ($cacheFolder/sync)" >&2
@@ -623,7 +623,7 @@ DeployProjectSsh(){
 	if [ true = "$prepareFiles" ] ; then
 		echo "$MDSC_CMD: --prepare-sync" >&2
 		Require InstallPrepareFiles
-		InstallPrepareFiles --project "$MDSC_PRJ_NAME" --save-script "$cacheFolder/sync-prepare-script.txt" --to-directory "$cacheFolder/sync"
+		InstallPrepareFiles --project "$MDSC_PRJ_NAME" --save-script "$cacheFolder/sync-prepare-script.txt" --to-directory "$cacheFolder/sync" || { set +e ; return 1 ; }
 		local prepareFiles="auto" 
 	fi
 	if [ true = "$prepareScript" ] ; then
