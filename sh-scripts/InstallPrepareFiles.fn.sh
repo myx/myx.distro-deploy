@@ -390,6 +390,7 @@ InstallPrepareFiles(){
 				trap 'rm -rf -- "$tempDirectory"' EXIT
 				echo "$MDSC_CMD: using temp: $tempDirectory" >&2
 				InstallPrepareFiles --to-directory "$tempDirectory"
+				[ 0 -eq $? ] || exit 1 ## the caller’s words may sync this folder with --delete
 				echo "$MDSC_CMD: temp prepared" >&2
 
 				cd "$tempDirectory"
@@ -400,7 +401,7 @@ InstallPrepareFiles(){
 					eval "$@"
 				fi
 			)
-			return 0
+			return
 		;;
 		--to-deploy-output)
 			if [ ! -d "$MMDAPP/output" ] ; then
@@ -408,7 +409,7 @@ InstallPrepareFiles(){
 				set +e ; return 1
 			fi
 			InstallPrepareFiles --to-directory "$MMDAPP/output/deploy/$MDSC_PRJ_NAME"
-			return 0
+			return
 		;;
 		--to-deploy-output-clean)
 			if [ ! -d "$MMDAPP/output" ] ; then
@@ -417,7 +418,7 @@ InstallPrepareFiles(){
 			fi
 			InstallPrepareFiles --to-temp \
 				"rsync -iprltOoD --delete --chmod=ug+rwX ./ '$MMDAPP/output/deploy/$MDSC_PRJ_NAME' 2>&1 | (grep -v --line-buffered -E '^>f\\.\\.t\\.+ ' >&2 || :)"
-			return 0
+			return
 		;;
 	esac
 

@@ -54,6 +54,45 @@ echo "-- 4. the built script fails --"
 rigAssert "a failed script ends non-zero" "$( [ "$( rigRun 'echo "exit 3"' )" != 0 ] && echo nonzero || echo zero )" nonzero
 rigAssert "a failed script leaves the target" "$( rigKept )" kept
 
+## rigMode <script> <builder name> <builder body> <words of the call>... -- status of a call inside a workspace of the rig's own
+rigMode(){
+	local rigScript="$1" rigName="$2" rigBody="$3" ; shift 3
+	mkdir -p "$rigRoot/app/.local/temp" "$rigRoot/app/output/deploy/rig/project"
+	echo live > "$rigRoot/app/output/deploy/rig/project/live.txt"
+	(
+		set +u
+		. "${rigSource%/*}/$rigScript.fn.sh" > /dev/null 2>&1 || exit 99
+		eval "$rigName(){ $rigBody ; }"
+		## DeployProjectSsh loads these from the workspace unless they stand; the saved-script form calls neither
+		DistroDeployContext(){ : ; } ; ImageInstall(){ : ; } ; DistroSystemContext(){ : ; }
+		MMDAPP="$rigRoot/app" MDSC_DETAIL="" MDSC_PRJ_NAME=rig/project "$rigScript" "$@"
+	) > "$rigRoot/out.txt" 2>&1
+	echo "$?"
+}
+rigBad='echo "echo cut" ; set +e ; return 1'
+rigNonZero(){ [ "$1" != 0 ] && echo nonzero || echo zero ; }
+rigDeployKept(){ [ -f "$rigRoot/app/output/deploy/rig/project/live.txt" ] && echo kept || echo gone ; }
+
+echo "-- 5. the temp and deploy-output forms --"
+for rigWords in '--to-temp' '--to-deploy-output' '--to-deploy-output-clean' ; do
+	rigAssert "$rigWords: a failed build ends non-zero" "$( rigNonZero "$( rigMode InstallPrepareFiles InstallPrepareFilesInternalPrintScript "$rigBad" "$rigWords" )" )" nonzero
+	rigAssert "$rigWords: a failed build leaves the output" "$( rigDeployKept )" kept
+done
+
+echo "-- 6. the installer script --"
+echo whole > "$rigRoot/exec"
+rigAssert "a good build status" "$( rigMode InstallPrepareScript InstallPrepareScriptInternalPrintScript 'echo new' --to-file "$rigRoot/exec" )" 0
+rigAssert "a good build is the saved script" "$( cat "$rigRoot/exec" )" new
+rigAssert "a failed build ends non-zero" "$( rigNonZero "$( rigMode InstallPrepareScript InstallPrepareScriptInternalPrintScript "$rigBad" --to-file "$rigRoot/exec" )" )" nonzero
+rigAssert "a failed build leaves the saved script" "$( cat "$rigRoot/exec" )" new
+
+echo "-- 7. the saved deploy script --"
+rigSaved="$rigRoot/app/output/deploy/rig/project/deploy-script.sync.txt"
+rigAssert "a good build status" "$( rigMode DeployProjectSsh DeployProjectSshInternalPrintRemoteScript 'echo new' --project rig/project --save-sync-script )" 0
+rigAssert "a good build is the saved script" "$( cat "$rigSaved" )" new
+rigAssert "a failed build ends non-zero" "$( rigNonZero "$( rigMode DeployProjectSsh DeployProjectSshInternalPrintRemoteScript "$rigBad" --project rig/project --save-sync-script )" )" nonzero
+rigAssert "a failed build leaves the saved script" "$( cat "$rigSaved" )" new
+
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ INSTALL PREPARE FILES FAIL STOPS CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2
 	sed -n '1,20p' "$rigRoot/out.txt" >&2

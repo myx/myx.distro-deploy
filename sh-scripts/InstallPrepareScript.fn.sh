@@ -222,8 +222,11 @@ InstallPrepareScript(){
 				set +e ; return 1
 			fi
 			
-			InstallPrepareScriptInternalPrintScript > "$targetFile"
-			return 0 
+			## built beside the target: a failed build never leaves a cut script for a later deploy
+			InstallPrepareScriptInternalPrintScript > "$targetFile.tmp"
+			[ 0 -eq $? ] || { rm -f -- "$targetFile.tmp" ; set +e ; return 1 ; }
+			mv -f -- "$targetFile.tmp" "$targetFile"
+			return 
 		;;
 		*)
 			echo "$MDSC_CMD: ⛔ ERROR: invalid option: $1" >&2

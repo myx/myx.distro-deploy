@@ -58,6 +58,7 @@ DeployProjectSshInternalPrintRemoteScript(){
 		if [ "true" = "$prepareScript" ] || { [ "auto" = "$prepareScript" ] && [ ! -f "$cacheFolder/exec" ] ; } ; then
 			Require InstallPrepareScript
 			InstallPrepareScript --project "$MDSC_PRJ_NAME" $MATCH_SCRIPT_FILTER --to-file "$cacheFolder/exec"
+			[ 0 -eq $? ] || { set +e ; return 1 ; }
 		fi
 		if [ ! -f "$cacheFolder/exec" ] ; then
 			echo "$MDSC_CMD: ⛔ ERROR: no installer script found ($cacheFolder/exec)" >&2
@@ -630,6 +631,7 @@ DeployProjectSsh(){
 		echo "$MDSC_CMD: --prepare-exec" >&2
 		Require InstallPrepareScript
 		InstallPrepareScript --project "$MDSC_PRJ_NAME" $MATCH_SCRIPT_FILTER --to-file "$cacheFolder/exec"
+		[ 0 -eq $? ] || { set +e ; return 1 ; }
 		local prepareScript="auto"
 	fi
 	
@@ -674,6 +676,7 @@ DeployProjectSsh(){
 				if [ "true" = "$prepareScript" ] || { [ "auto" = "$prepareScript" ] && [ ! -f "$outputPath" ] ; } ; then
 					Require InstallPrepareScript
 					InstallPrepareScript --project "$MDSC_PRJ_NAME" $MATCH_SCRIPT_FILTER --to-file "$outputPath"
+					[ 0 -eq $? ] || { set +e ; return 1 ; }
 				fi
 				if [ ! -f "$outputPath" ] ; then
 					echo "$MDSC_CMD: ⛔ ERROR: no installer script found ($outputPath)" >&2
@@ -717,6 +720,7 @@ DeployProjectSsh(){
 				[ -z "$MDSC_DETAIL" ] || echo "$MDSC_CMD: building deploy script: $savedScriptName" >&2
 
 				DeployProjectSshInternalPrintRemoteScript > "$savedScriptName.tmp"
+				[ 0 -eq $? ] || { rm -f -- "$savedScriptName.tmp" ; set +e ; return 1 ; }
 				mv -f "$savedScriptName.tmp" "$savedScriptName"
 
 				[ -z "$MDSC_DETAIL" ] || echo "$MDSC_CMD: deploy script ready: $savedScriptName" >&2
