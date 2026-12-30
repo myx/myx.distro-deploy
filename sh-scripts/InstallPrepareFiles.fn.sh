@@ -122,7 +122,7 @@ InstallPrepareFilesInternalPrintScript(){
 						continue
 					fi
 
-					useVariable="$( echo "$useVariable" | sed -e 's/[^-A-Za-z0-9_]/\\\\&/g' )"
+					useVariable="$( echo "$useVariable" | sed -e 's/[^-A-Za-z0-9_]/\\&/g' )"
 					
 					local sourceText="" editorCode=""
 					for useValue in $useValues ; do
@@ -135,7 +135,7 @@ InstallPrepareFilesInternalPrintScript(){
 						continue
 					fi
 
-					useValues="$( echo "$sourceText" | eval echo "$useVariable" | sed $editorCode )"
+					useValues="$( echo "$sourceText" | eval "sed $editorCode" )"
 					
 					echo "cat '$targetFullPath/${cloneSourcePath##$sourcePath}$sourceFileName' | tee $useValues > /dev/null"
 					continue					
@@ -306,7 +306,7 @@ InstallPrepareFiles(){
 				if [ -z "$useVariable" ] ; then
 					echo "$sourceName" "$sourcePath" "$fileName" "$targetPattern"
 				else
-					useVariable="$( sed -e 's/[^-A-Za-z0-9_]/\\\\&/g' )"
+					useVariable="$( echo "$useVariable" | sed -e 's/[^-A-Za-z0-9_]/\\&/g' )"
 					for useValue in $useValues ; do
 						echo "$sourceName" "$sourcePath" "$fileName" "$( echo "$targetPattern" | sed "s:$useVariable:$useValue:" )"
 					done
