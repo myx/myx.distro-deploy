@@ -253,9 +253,8 @@ DeployProjectSshInternalPrintRemoteScript(){
 						# echo "rsync -rltoD --delete --chmod=ug+rwX 'sync/$sourcePath/$filePath/$fileName' 'sync/$sourcePath/$filePath/$targetPattern' \
 						#	2>&1 | (grep -v --line-buffered -E '>f\\.\\.t\\.+ ' >&2 || :)"
 					else
-						useVariable="$( echo "$useVariable" | sed -e 's/[^-A-Za-z0-9_]/\\\\&/g' )"
 						for useValue in $useValues ; do
-							echo "rsync -rltoD --delete --chmod=ug+rwX 'sync/$sourcePath/$filePath/$fileName' 'sync/$sourcePath/$filePath/` echo "$targetPattern" | sed "s:$useVariable:$useValue:" `' \
+							echo "rsync -rltoD --delete --chmod=ug+rwX 'sync/$sourcePath/$filePath/$fileName' 'sync/$sourcePath/$filePath/${targetPattern/"$useVariable"/$useValue}' \
 								2>&1 | (grep -v --line-buffered -E '>f\\.\\.t\\.+ ' >&2 || :)"
 						done
 					fi

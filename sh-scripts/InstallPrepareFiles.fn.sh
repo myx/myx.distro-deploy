@@ -122,22 +122,17 @@ InstallPrepareFilesInternalPrintScript(){
 						continue
 					fi
 
-					useVariable="$( echo "$useVariable" | sed -e 's/[^-A-Za-z0-9_]/\\&/g' )"
-					
-					local sourceText="" editorCode=""
+					local useTargets=""
 					for useValue in $useValues ; do
-						sourceText="$sourceText $targetFullPath/$targetPattern"
-						editorCode="$editorCode -e 's:$useVariable:$useValue:'"
+						useTargets="$useTargets '$targetFullPath/${targetPattern/"$useVariable"/$useValue}'"
 					done
 					
-					if [ -z "$sourceText" ] ; then
+					if [ -z "$useTargets" ] ; then
 						echo "# 🙋 WARNING: no targets for cloning task: '${cloneSourcePath##$sourcePath}$sourceFileName'"
 						continue
 					fi
-
-					useValues="$( echo "$sourceText" | eval "sed $editorCode" )"
 					
-					echo "cat '$targetFullPath/${cloneSourcePath##$sourcePath}$sourceFileName' | tee $useValues > /dev/null"
+					echo "cat '$targetFullPath/${cloneSourcePath##$sourcePath}$sourceFileName' | tee $useTargets > /dev/null"
 					continue					
 				done 
 			done
@@ -306,9 +301,8 @@ InstallPrepareFiles(){
 				if [ -z "$useVariable" ] ; then
 					echo "$sourceName" "$sourcePath" "$fileName" "$targetPattern"
 				else
-					useVariable="$( echo "$useVariable" | sed -e 's/[^-A-Za-z0-9_]/\\&/g' )"
 					for useValue in $useValues ; do
-						echo "$sourceName" "$sourcePath" "$fileName" "$( echo "$targetPattern" | sed "s:$useVariable:$useValue:" )"
+						echo "$sourceName" "$sourcePath" "$fileName" "${targetPattern/"$useVariable"/$useValue}"
 					done
 				fi
 			done 
