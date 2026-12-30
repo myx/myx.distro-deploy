@@ -63,8 +63,9 @@ recognise, and anything after that leaks onto the remote command line.
 
 ## Deploy from a screen
 
-The Manager Console lists the projects that go to a host in `Deploy Projects`, and the Hub in `Deploys`. The page of a project shows what a deploy of it stands on:
+The Manager Console lists the projects that go to a host in `Deploy Projects`, and the Hub in `Deploys`. The `Hosts` page names each ssh host and the projects that deploy to it; a host stays `unknown` until a check answers. The page of a project shows what a deploy of it stands on:
 
+- whether its source has changed since its ingest.
 - its hosts, and what is uploaded to each folder.
 - its ssh keys, found or missing for each host.
 - its install steps, in the order they run.
@@ -72,8 +73,9 @@ The Manager Console lists the projects that go to a host in `Deploy Projects`, a
 - what it requires.
 - its last deploys, each with its time, the person and how it ended.
 - what changed since its last deploy from here: the hosts, folders, steps and setting names added or removed, and the source files changed, added or removed.
+- what source has changed but is not yet ingested.
 
-`Deploy...`, key `p`, starts one after you type the name of the project. It runs as a task in the line `deploy`, one after another. Nothing starts where a host, a folder, a step or a setting changed since the page was read. A start is refused where the ssh key of a host is not found. A deploy run by hand is not in the list. `Run again...`, key `g`, opens the same confirmation with the way its last deploy from here used.
+`Deploy...`, key `p`, starts one after you type the name of the project. It runs as a task in the line `deploy`, one after another. Nothing starts where a host, a folder, a step or a setting changed since the page was read. The console offers `Deploy...` only where a key is found for every host, and a start is refused where the ssh key of a host is not found. A deploy run by hand is not in the list. `Run again...`, key `g`, opens the same confirmation with the way its last deploy from here used. `Open the last output`, key `o`, opens the task of the last deploy from here and its output.
 
 A project whose last deploy from here failed stands in `Dashboard (Monitor)` under `Needs Attention`, as `Failed Deploys`.
 

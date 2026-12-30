@@ -3,3 +3,4 @@
 ## A comment starts with `#`.
 DeployManagerScreen.Targets.py
 DeployManagerScreen.Projects.py
+DeployManagerScreen.Hosts.py

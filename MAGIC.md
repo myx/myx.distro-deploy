@@ -93,12 +93,16 @@ Team-owned notes for the magic-* team.
 
 - Both start a deploy by one operation of `myx.distro-.local`, `--manager-deploy-start`, and read its facts by `--manager-deploy-project-read`. This package holds the deploy and knows nothing of either screen.
 - The project read names each thing the project requires, without the project itself.
-- The project read names the ssh key found or missing for each host, from the ssh home its settings name. A start with a missing key is refused before it makes a task.
+- The project read names the ssh key found or missing for each host, from the ssh home its settings name. Deploy is offered only where a key is found for every host. A start with a missing key is refused before it makes a task.
 - Run again on a project opens the deploy dialog with the way its last deploy from here used; the same plan guard and typed name apply.
+- Open the last output on a project goes to its last deploy task in Tasks and Lines, where the task and its output stand.
 - A project whose last deploy from here failed stands in the Dashboard need Failed Deploys, which opens Deploy Projects at that project.
 - The deploy runs as a task in the line `deploy` of the runner of `myx.distro-source`, one after another. It is refused while a build runs or waits.
 - The plan that a person reads has a digest: hosts, folders, steps, and the names of settings. A start carries it, and a digest that differs starts nothing. A change inside a file is not in it.
 - A deploy started from a screen keeps the plan rows and a manifest of the project source files it started from. The project read reports the hosts, folders, steps and setting names added or removed since that plan, and the source files added, changed or removed since that manifest. It reads no setting value.
+- The project read also names each source file whose present state differs from what was ingested.
+- The target list names each target project whose source differs from what was ingested.
+- The Hosts root of the deploy console lists each ssh host with the projects that name it; its state is unknown until a check answers.
 - The task counts as done only with exit 0 and with no `⛔ ERROR:` line in the output.
 - A setting is shown by its name and by what is done with it, never by its value.
-- Planned, in this order: the needs of deploys in the list of problems, the routing with its difference, hosts by declared checks, and forms for the settings and the assets.
+- Planned, in this order: the needs of deploys in the list of problems, the routing with its difference, host checks by declared checks, and forms for the settings and the assets.

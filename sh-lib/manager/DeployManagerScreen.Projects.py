@@ -17,6 +17,8 @@ def parseDeployProjectRows(readKey, level, text):
         fields = printed.split("\t")
         if fields[0] == "deploy-last" and fields[1] in byProject:
             byProject[fields[1]]["deployProject"]["last"] = fields[2:]
+        if fields[0] == "deploy-source-changed" and fields[1] in byProject:
+            byProject[fields[1]]["deployProject"]["changed"] = True
         if fields[0] != "deploy-target" or len(fields) < 4:
             continue
         if fields[1] not in byProject:
@@ -45,8 +47,8 @@ def deployProjectsSummary(state, path, row, form):
     projects = [held["deployProject"] for held in rows if held.get("deployProject")]
     if not projects:
         return [looked("No deploy project declares an ssh target in this workspace.", BOLD)]
-    return tableSummaryLines(state, ("PROJECT", "TARGETS", "LAST DEPLOY FROM HERE"), [
-        [one["id"], str(one["targets"]), "%s %s" % (one["last"][1], deployMoment(one["last"][2])) if "last" in one else "-"] for one in projects], ("key", "text", "enum")) + ["", "%d deploy projects." % len(projects)]
+    return tableSummaryLines(state, ("PROJECT", "TARGETS", "SOURCE CHANGED", "LAST DEPLOY FROM HERE"), [
+        [one["id"], str(one["targets"]), "yes" if one.get("changed") else "-", "%s %s" % (one["last"][1], deployMoment(one["last"][2])) if "last" in one else "-"] for one in projects], ("key", "text", "enum", "enum")) + ["", "%d deploy projects." % len(projects)]
 
 
 ## What `--manager-deploy-project-read` printed: the fields of its rows, by the kind each begins with.
@@ -87,6 +89,8 @@ def deployProjectFocus(state, row):
         lines += ["", "Nothing has changed in what it deploys since its last deploy from here."]
     elif compareState == "none":
         lines += ["", "No deploy has been started from here, so there is nothing to compare."]
+    if "deploy-not-ingested" in read:
+        lines += headingLines("Not yet ingested") + tableSummaryLines(state, ("FILE",), read["deploy-not-ingested"], ("key",))
     for rowKind, heading, heads, kinds in (("deploy-folder", "What it uploads", ("FOLDER", "ON THE HOST", "FROM"), ("key", "text", "text")),
                                            ("deploy-step", "Its install steps, in the order they run", ("#", "SCRIPT", "FROM"), ("enum", "key", "text")),
                                            ("deploy-setting", "Its settings", ("NAME", "DOES", "FROM"), ("key", "enum", "text"))):
@@ -131,7 +135,12 @@ def deployStartRefusal(state, row):
     read = state.view["info"]
     if not read or read["deploy-project"] != [[row["id"]]]:
         return "what it deploys is not read yet"
-    return "" if "deploy-plan" in read else "it names no host to deploy to"
+    if "deploy-plan" not in read:
+        return "it names no host to deploy to"
+    missingKeys = [target for target, keyState, keyWhere in read.get("deploy-key", ()) if keyState != "found"]
+    if missingKeys:
+        return "it has no ssh key for: " + ", ".join(missingKeys)
+    return ""
 
 
 def askDeployStart(state, row, startPart=""):
@@ -176,6 +185,22 @@ ACTION_FITS["deploy-start-again"] = lambda state, row: not deployAgainRefusal(st
 ACTION_REFUSALS["deploy-start-again"] = deployAgainRefusal
 
 
+def deployOutputRefusal(state, row):
+    read = state.view["info"]
+    if not read or read["deploy-project"] != [[row["id"]]]:
+        return "what it deploys is not read yet"
+    return "" if read.get("deploy-run") else "it has no deploy from here to open"
+
+
+def deployOpenOutput(state, row):
+    return goLink(state, {"link": "@workspace/tasks/deploy", "leaf": state.view["info"]["deploy-run"][0][0]})
+
+
+ACTION_HANDLERS["deploy-open-output"] = deployOpenOutput
+ACTION_FITS["deploy-open-output"] = lambda state, row: not deployOutputRefusal(state, row)
+ACTION_REFUSALS["deploy-open-output"] = deployOutputRefusal
+
+
 ## ---- the plugin: `Deploy Projects` ----
 
 registerPlugin({
@@ -195,6 +220,8 @@ registerPlugin({
          "for": "a project with a host", "on": ("projects:deploy-project",), "says": "deploy", "does": ("action", "deploy-start"), "calls": ("deploy-start",)},
         {"name": "deployagain", "keys": ("g",), "menu": ("view", 3), "label": "Run a~g~ain...", "status": "Deploy", "window": "list", "views": ("projects",),
          "for": "a project deployed from here", "on": ("projects:deploy-project",), "says": "deploy", "does": ("action", "deploy-start-again"), "calls": ("deploy-start",)},
+        {"name": "deployoutput", "keys": ("o",), "menu": ("view", 3), "label": "~O~pen the last output", "status": "Open", "window": "list", "views": ("projects",),
+         "for": "a project deployed from here", "on": ("projects:deploy-project",), "says": "open", "does": ("action", "deploy-open-output")},
     ),
     "integrates": {
         "dashboard": {"needs": ({"ids": ("deploy-failed",), "from": "deployNeeds"},)},
