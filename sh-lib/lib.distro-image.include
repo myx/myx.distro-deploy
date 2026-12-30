@@ -296,7 +296,7 @@ DistroImageEmbedScript(){ # "1-scriptFileName" "2-changeDir"
 	fi
 	
 	[ -z "$MDSC_DETAIL" ] || echo "echo '> run: ${1#$MMDAPP}:$2' >&2"
-	printf "\n\n# embedded script: %s\n\n( cd '%s' ; bash || echo '%s' >&2 ) << 'EOF_PROJECT_DIESSH_XXXXXXXX'\n" \
+	printf "\n\n# embedded script: %s\n\n( cd '%s' && bash ) << 'EOF_PROJECT_DIESSH_XXXXXXXX' || { echo '%s' >&2 ; exit 1 ; }\n" \
 		"${1#$MMDAPP}" \
 		"$2" \
 		"ImageDeploy: ⛔ ERROR: script execution failed: ${1##*/}"
