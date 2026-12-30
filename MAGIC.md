@@ -39,8 +39,10 @@ Team-owned notes for the magic-* team.
 
 ## Exit status is not a deploy result
 
-- `DeployProjectSsh.fn.sh` can print an SSH failure to stderr and still return 0. The user-facing check: [Troubleshooting](docs/troubleshooting.md).
-- The remote script ends with `bash ./exec`, and the rsync lines sit in a `| tee` pipeline. The client reports the real `exec` status and checks `PIPESTATUS[0]` after each rsync. Each install fragment runs as its own `set -e` subshell. When the log is the only evidence, look for `deploy fragment failed: <name>`.
+- `DeployProjectSsh` reports a target that failed: it prints `⛔ ERROR: deploy failed`, goes on with the other targets of the project, and returns an error at the end.
+- A console into which the command was piped returns its own status, so 0 there says nothing. The user-facing check: [Troubleshooting](docs/troubleshooting.md).
+- The remote script checks `PIPESTATUS[0]` after each rsync, and the status of `bash ./exec`. Either ends it with an `⛔ ERROR:` line. Each install fragment runs as its own `set -e` subshell. When the log is the only evidence, look for `deploy fragment failed: <name>`.
+- `ImageDeployRemoteStatusCheck` holds the remote half.
 
 ## Cross-workspace invocation and TTY requirements
 
@@ -86,3 +88,17 @@ Team-owned notes for the magic-* team.
 
 - `RebuildActionsFromDistro` and `RebuildKnownHostsFromDistro` run the same job as `RebuildActions` and `RebuildKnownHosts` in `myx.distro-source`, on the built distro instead of `source/`. They are two pipeline stages, not one meaning split across two packages.
 - Each one loads the source package's script from `MDLT_ORIGIN` and runs it.
+
+## A deploy from the Manager Console and the Hub
+
+- Both start a deploy by one operation of `myx.distro-.local`, `--manager-deploy-start`, and read its facts by `--manager-deploy-project-read`. This package holds the deploy and knows nothing of either screen.
+- The project read names each thing the project requires, without the project itself.
+- The project read names the ssh key found or missing for each host, from the ssh home its settings name. A start with a missing key is refused before it makes a task.
+- Run again on a project opens the deploy dialog with the way its last deploy from here used; the same plan guard and typed name apply.
+- A project whose last deploy from here failed stands in the Dashboard need Failed Deploys, which opens Deploy Projects at that project.
+- The deploy runs as a task in the line `deploy` of the runner of `myx.distro-source`, one after another. It is refused while a build runs or waits.
+- The plan that a person reads has a digest: hosts, folders, steps, and the names of settings. A start carries it, and a digest that differs starts nothing. A change inside a file is not in it.
+- A deploy started from a screen keeps the plan rows and a manifest of the project source files it started from. The project read reports the hosts, folders, steps and setting names added or removed since that plan, and the source files added, changed or removed since that manifest. It reads no setting value.
+- The task counts as done only with exit 0 and with no `⛔ ERROR:` line in the output.
+- A setting is shown by its name and by what is done with it, never by its value.
+- Planned, in this order: the needs of deploys in the list of problems, the routing with its difference, hosts by declared checks, and forms for the settings and the assets.

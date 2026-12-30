@@ -48,9 +48,11 @@ For an interactive session, request the terminal through the trailing ssh argume
 
 ## A deploy printed an ssh error and returned 0
 
-`DeployProjectSsh.fn.sh` can print an SSH failure and still return 0. The exit status is not a deploy result.
+A command piped into a console returns the status of the console, so 0 says nothing about the deploy there. `DeployProjectSsh.fn.sh` itself ends with an error where ssh, an upload or an install step failed on a target.
 
-Check the artefact. `DeployProjectSsh.fn.sh --project <project> --print-installer` should print the content you expect.
+Search the output for `⛔ ERROR:`. A deploy with such a line is not done, whatever its status.
+
+Then check the artefact. `DeployProjectSsh.fn.sh --project <project> --print-installer` should print the content you expect.
 
 ## The deploy fails at the last step on a host without bash
 

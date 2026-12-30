@@ -49,6 +49,8 @@ Deploy one project to its resolved targets:
 
 	DeployProjectSsh.fn.sh --project <project> --deploy-full
 
+A deploy sends the source as it was last ingested. Read its output for `⛔ ERROR:` before you call it done.
+
 Regenerate deploy-side workspace files:
 
 	RebuildActionsFromDistro.fn.sh
@@ -58,6 +60,26 @@ Put every `--ssh-*`, `--no-sleep`, `--non-interactive` and `--execute-post-proce
 option **before** `--execute-command` / `--execute-script` / `--execute-stdin` /
 `--display-targets` — the option parser stops at the first token it does not
 recognise, and anything after that leaks onto the remote command line.
+
+## Deploy from a screen
+
+The Manager Console lists the projects that go to a host in `Deploy Projects`, and the Hub in `Deploys`. The page of a project shows what a deploy of it stands on:
+
+- its hosts, and what is uploaded to each folder.
+- its ssh keys, found or missing for each host.
+- its install steps, in the order they run.
+- its settings by name, never by value.
+- what it requires.
+- its last deploys, each with its time, the person and how it ended.
+- what changed since its last deploy from here: the hosts, folders, steps and setting names added or removed, and the source files changed, added or removed.
+
+`Deploy...`, key `p`, starts one after you type the name of the project. It runs as a task in the line `deploy`, one after another. Nothing starts where a host, a folder, a step or a setting changed since the page was read. A start is refused where the ssh key of a host is not found. A deploy run by hand is not in the list. `Run again...`, key `g`, opens the same confirmation with the way its last deploy from here used.
+
+A project whose last deploy from here failed stands in `Dashboard (Monitor)` under `Needs Attention`, as `Failed Deploys`.
+
+Planned:
+
+- the routing, with its difference shown before it is applied.
 
 ## Selecting targets
 
