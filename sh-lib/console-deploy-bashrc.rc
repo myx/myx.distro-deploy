@@ -158,9 +158,9 @@ complete -F Distro \
 export LANG=en_US.UTF-8
 
 # project-declared commands, prepopulated here and refreshed after every prompt
-PATH="$PATH$( Distro --shell-path-append )"
+. "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/console-.local-path.include"
 
-PROMPT_COMMAND='set +e ; history -w; history -r ; PATH="$PATH$( Distro --shell-path-append )" ; PS1="$( Deploy --shell-prompt ): '"$PS1"'"'
+PROMPT_COMMAND='set +e ; history -w; history -r ; . "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/console-.local-path.include" ; PS1="$( Deploy --shell-prompt ): '"$PS1"'"'
 
 export PATH
 
