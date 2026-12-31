@@ -63,7 +63,7 @@ recognise, and anything after that leaks onto the remote command line.
 
 ## Deploy from a screen
 
-The Manager Console lists the projects that go to a host in `Deploy Projects`, and the Hub in `Deploys`. The `Hosts` page names each ssh host and the projects that deploy to it; a host stays `unknown` until a check answers. The page of a project shows what a deploy of it stands on:
+The Manager Console lists the projects that go to a host in `Deploy Projects`, and the Hub in `Deploys`. The `Hosts` page names each ssh host and the projects that deploy to it; a host stays `unknown` until a check answers. `Check now`, key `c`, asks the selected host by ssh: an answer is `reached`, no answer is `unknown`. The page of a project shows what a deploy of it stands on:
 
 - whether its source has changed since its ingest.
 - its hosts, and what is uploaded to each folder.

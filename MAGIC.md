@@ -103,6 +103,7 @@ Team-owned notes for the magic-* team.
 - The project read also names each source file whose present state differs from what was ingested.
 - The target list names each target project whose source differs from what was ingested.
 - The Hosts root of the deploy console lists each ssh host with the projects that name it; its state is unknown until a check answers.
+- Check now on a host runs its ssh and reports `host-check <host> reached|unknown <epoch seconds>`.
 - The task counts as done only with exit 0 and with no `⛔ ERROR:` line in the output.
 - A setting is shown by its name and by what is done with it, never by its value.
 - Planned, in this order: the needs of deploys in the list of problems, the routing with its difference, host checks by declared checks, and forms for the settings and the assets.

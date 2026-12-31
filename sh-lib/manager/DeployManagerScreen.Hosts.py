@@ -5,6 +5,10 @@
 ## It is plain text of the screen and is never run by itself.
 ##
 
+HOST_CHECKS = {}
+CALLS["host-check"] = ["--manager-deploy-host-check", "{id}"]
+
+
 ## What `--manager-deploy-target-list` printed: `deploy-target <project> <target> <ssh options>`, grouped by target.
 def parseDeployHostRows(readKey, level, text):
     rows = []
@@ -34,15 +38,37 @@ def deployHostsSummary(state, path, row, form):
     if not hosts:
         return [looked("No deploy host is named by an ssh target in this workspace.", BOLD)]
     return tableSummaryLines(state, ("HOST", "PROJECTS", "STATE"), [
-        [one["id"], str(len(one["projects"])), "unknown"] for one in hosts], ("key", "text", "enum")) + ["", "%d hosts." % len(hosts)]
+        [one["id"], str(len(one["projects"])), HOST_CHECKS.get(one["id"], "unknown")] for one in hosts], ("key", "text", "enum")) + ["", "%d hosts." % len(hosts)]
 
 
-## A host selected: its projects. The host checks and acts of the deploy pages are not built yet.
+## A host selected: its projects, and what the last check now of this running console answered.
 def deployHostFocus(state, row):
     if not row or not row.get("deployHost"):
         return None
     one = row["deployHost"]
-    return [looked(one["id"], BOLD)] + factLines([("projects", ", ".join(one["projects"])), ("state", "unknown (not checked)")], state.viewWidth)
+    return [looked(one["id"], BOLD)] + factLines([("projects", ", ".join(one["projects"])), ("state", HOST_CHECKS.get(one["id"], "unknown (not checked)"))], state.viewWidth)
+
+
+def deployHostCheckAnswer(text, about, width):
+    checkLines = []
+    checkSummary = ""
+    for printed in text.splitlines():
+        fields = printed.split("\t")
+        if fields[0] == "host-check" and len(fields) >= 4:
+            HOST_CHECKS[fields[1]] = fields[2]
+            checkSummary = "host check: %s %s" % (fields[1], fields[2])
+        else:
+            checkLines.append(printed)
+    return "the host check", checkLines, checkSummary or "the host check gave no answer"
+
+
+def askDeployHostCheck(state, row):
+    askCall(state, "host-check", row["id"], callWords("host-check", row["id"]), None, {"viewKey": viewKeyOf(state)})
+    return ""
+
+
+ACTION_HANDLERS["host-check"] = askDeployHostCheck
+ACTION_ANSWERS["host-check"] = deployHostCheckAnswer
 
 
 ## ---- the plugin: `Hosts` ----
@@ -59,4 +85,8 @@ registerPlugin({
     "integrates": {
         "list": {"alphabetical": ("hosts",)},
     },
+    "commands": (
+        {"name": "hostcheck", "keys": ("c",), "menu": ("view", 3), "label": "~C~heck now", "status": "Check", "window": "list", "views": ("hosts",),
+         "for": "a deploy host", "on": ("hosts:deploy-host",), "says": "check", "does": ("action", "host-check"), "calls": ("host-check",)},
+    ),
 })
