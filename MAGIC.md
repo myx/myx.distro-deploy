@@ -93,17 +93,24 @@ Team-owned notes for the magic-* team.
 
 - Both start a deploy by one operation of `myx.distro-.local`, `--manager-deploy-start`, and read its facts by `--manager-deploy-project-read`. This package holds the deploy and knows nothing of either screen.
 - The project read names each thing the project requires, without the project itself.
+- The project read names each source file that git shows as not committed. It takes no lock in the checkout, so it writes nothing there. Such a file stops no deploy, as a deploy sends what was ingested.
+- A sync of one project is `--manager-deploy-sync` of `myx.distro-.local`, for both screens. It works on the checkout in `source/`, never on the copy a build made of it. It runs `git/clonePull --on-conflict-stash`, because the default of that command discards. It runs it as a process of its own, because that function stops at a failed stash only where no caller tests its status.
+- A sync refuses a branch other than `main` or `master`, because `git/clonePull` removes such a checkout whole.
+- The Hub sends the uncommitted files a person was shown with the sync. Other files refuse it.
 - The project read names the ssh key found or missing for each host, from the ssh home its settings name. Deploy is offered only where a key is found for every host. A start with a missing key is refused before it makes a task.
 - Run again on a project opens the deploy dialog with the way its last deploy from here used; the same plan guard and typed name apply.
 - Open the last output on a project goes to its last deploy task in Tasks and Lines, where the task and its output stand.
 - A project whose last deploy from here failed stands in the Dashboard need Failed Deploys, which opens Deploy Projects at that project.
+- Why the newest deploy failed is read from the end of its output by `LocalManagerDeployFaults.py` of `myx.distro-.local`. It depends on three lines a deploy prints: `using ssh, options:`, `deploy fragment failed:` and `deploy failed, options:`. A change of their text changes it too.
 - The deploy runs as a task in the line `deploy` of the runner of `myx.distro-source`, one after another. It is refused while a build runs or waits.
+- The program of that task is `LocalManagerDeployRun.sh` of `myx.distro-.local`. It runs the deploy, then `--manager-deploy-host-check` for the hosts of the plan, and ends as the deploy did. An install step may restart its host, so a host with no answer fails no deploy. What ssh says in that check stays out of the output, because the reader of a failed deploy would take it for the deploy.
 - The plan that a person reads has a digest: hosts, folders, steps, and the names of settings. A start carries it, and a digest that differs starts nothing. A change inside a file is not in it.
 - A deploy started from a screen keeps the plan rows and a manifest of the project source files it started from. The project read reports the hosts, folders, steps and setting names added or removed since that plan, and the source files added, changed or removed since that manifest. It reads no setting value.
 - The project read also names each source file whose present state differs from what was ingested.
 - The target list names each target project whose source differs from what was ingested.
 - The Hosts root of the deploy console lists each ssh host with the projects that name it; its state is unknown until a check answers.
-- Check now on a host runs its ssh and reports `host-check <host> reached|unknown <epoch seconds>`.
+- Check now on a host runs its ssh and reports `host-check <host> reached|unknown <moment> <answered>`: when it was asked, and when it last answered. The row is kept in `.local/host-checks`, a file a host, and only `LocalTools.ManagerDeploy.include` of `myx.distro-.local` reads or writes it. The target list hands the kept rows out.
+- A host that gave no answer to its last check stands in the Dashboard need Silent Hosts, which opens Hosts at that host. A host no project names any more is left out.
 - The task counts as done only with exit 0 and with no `⛔ ERROR:` line in the output.
 - A setting is shown by its name and by what is done with it, never by its value.
 - Planned, in this order: the needs of deploys in the list of problems, the routing with its difference, host checks by declared checks, and forms for the settings and the assets.

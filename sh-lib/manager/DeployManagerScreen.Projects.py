@@ -1,7 +1,7 @@
 ##
 ## DeployManagerScreen.Projects.py -- the root `Deploy Projects` of the deploy console: the projects of this
 ## workspace that declare at least one ssh deploy target, with how many they declare. It is the same
-## --manager-deploy-target-list read the `Deploy Targets` root uses, grouped by project. A project selected shows
+## --manager-deploy-target-list read the deploy console uses, grouped by project. A project selected shows
 ## what a deploy of it stands on, read by --manager-deploy-project-read, and is deployed by --manager-deploy-start.
 ## A part of the manager screen (LocalManagerScreen.py of myx.distro-.local, which executes it in its own namespace).
 ## It is plain text of the screen and is never run by itself.
@@ -19,6 +19,10 @@ def parseDeployProjectRows(readKey, level, text):
             byProject[fields[1]]["deployProject"]["last"] = fields[2:]
         if fields[0] == "deploy-source-changed" and fields[1] in byProject:
             byProject[fields[1]]["deployProject"]["changed"] = True
+        if fields[0] == "deploy-key-missing" and len(fields) >= 3 and fields[1] in byProject:
+            missing = byProject[fields[1]]["deployProject"].setdefault("missingKeys", [])
+            if fields[2] not in missing:
+                missing.append(fields[2])
         if fields[0] != "deploy-target" or len(fields) < 4:
             continue
         if fields[1] not in byProject:
@@ -76,6 +80,8 @@ def deployProjectFocus(state, row):
             "", "what it deploys could not be read: %s" % readFailed if readFailed else "what it deploys is being read"]
     lines += factLines([("hosts", ", ".join(host for host, in read.get("deploy-host", ())))] + [
         ("last script", "%s, made here %s" % (scriptKind, deployMoment(madeAt))) for scriptKind, madeAt in read.get("deploy-script", ())], state.viewWidth)
+    if "deploy-fault" in read:
+        lines += headingLines("Why its last deploy failed") + tableSummaryLines(state, ("HOST", "STOPPED AT", "WHY"), [[hostName or "-", stepName or "-", reasonText or "-"] for hostName, stepName, reasonText in read["deploy-fault"]], ("key", "key", "text"))
     if "deploy-key" in read:
         lines += headingLines("Its ssh keys") + tableSummaryLines(state, ("HOST", "KEY", "WHERE"), read["deploy-key"], ("key", "enum", "key"))
     if "deploy-run" in read:
@@ -91,6 +97,12 @@ def deployProjectFocus(state, row):
         lines += ["", "No deploy has been started from here, so there is nothing to compare."]
     if "deploy-not-ingested" in read:
         lines += headingLines("Not yet ingested") + tableSummaryLines(state, ("FILE",), read["deploy-not-ingested"], ("key",))
+    if "deploy-uncommitted" in read:
+        lines += headingLines("Not yet committed") + tableSummaryLines(state, ("CHANGE", "FILE"), read["deploy-uncommitted"], ("enum", "key"))
+    elif read.get("deploy-commit") == [["same"]]:
+        lines += ["", "Everything in its source is committed."]
+    elif "deploy-commit" in read:
+        lines += ["", "Its source is in no git checkout that can be read here."]
     for rowKind, heading, heads, kinds in (("deploy-folder", "What it uploads", ("FOLDER", "ON THE HOST", "FROM"), ("key", "text", "text")),
                                            ("deploy-step", "Its install steps, in the order they run", ("#", "SCRIPT", "FROM"), ("enum", "key", "text")),
                                            ("deploy-setting", "Its settings", ("NAME", "DOES", "FROM"), ("key", "enum", "text"))):
@@ -102,7 +114,8 @@ def deployProjectFocus(state, row):
     return lines + (["", "The value of a setting is never shown here."] if "deploy-setting" in read else [])
 
 
-## The projects whose last deploy from here failed, for the Dashboard box Needs Attention. None until the list read has answered.
+## The projects whose last deploy from here failed, and those whose deploy hosts have no ssh key, for the
+## Dashboard box Needs Attention. None until the list read has answered.
 def deployNeeds(state):
     rows = state.rows.get(pluginLevel("deploy-projects"))
     if rows is None:
@@ -112,10 +125,15 @@ def deployNeeds(state):
         one = row.get("deployProject") or {}
         if len(one.get("last", ())) > 1 and one["last"][1] == "failed":
             failed.append(row)
-    if not failed:
-        return []
-    return [{"id": "deploy-failed", "label": "Failed Deploys", "level": "bad", "count": len(failed),
-             "rows": failed, "place": "@deploy-projects", "leaf": failed[0]["id"]}]
+    missingKeys = [row for row in rows if (row.get("deployProject") or {}).get("missingKeys")]
+    needs = []
+    if failed:
+        needs.append({"id": "deploy-failed", "label": "Failed Deploys", "level": "bad", "count": len(failed),
+                      "rows": failed, "place": "@deploy-projects", "leaf": failed[0]["id"]})
+    if missingKeys:
+        needs.append({"id": "deploy-key-missing", "label": "Deploy Needs", "level": "bad", "count": len(missingKeys),
+                      "rows": missingKeys, "place": "@deploy-projects", "leaf": missingKeys[0]["id"]})
+    return needs
 
 
 ## ---- the start of a deploy ----
@@ -201,6 +219,55 @@ ACTION_FITS["deploy-open-output"] = lambda state, row: not deployOutputRefusal(s
 ACTION_REFUSALS["deploy-open-output"] = deployOutputRefusal
 
 
+## ---- syncing the source of a project ----
+
+CALLS["deploy-sync"] = ["--manager-deploy-sync", "{id}"]
+DIALOGS["deploy-sync"] = {"title": "Sync", "feeds": "deploysync",
+                          "controls": ({"name": "about", "kind": "text"},
+                                       {"name": "word", "kind": "input", "label": "", "exactly": "", "required": ""}),
+                          "buttons": (("ok", "Sync"), ("cancel", "Cancel"))}
+
+
+## Why the project of the row cannot be synced from here, or "". Only a project whose source is a git checkout.
+def deploySyncRefusal(state, row):
+    read = state.view["info"]
+    if not read or read["deploy-project"] != [[row["id"]]]:
+        return "what it deploys is not read yet"
+    if read.get("deploy-commit") == [["none"]]:
+        return "its source is in no git checkout that can be read here"
+    return ""
+
+
+def askDeploySync(state, row):
+    read = state.view["info"]
+    uncommitted = read.get("deploy-uncommitted", ())
+    lines = [("project", row["id"])]
+    if uncommitted:
+        lines.append("Uncommitted work, stashed where it is in the way:")
+        lines += ["%s %s" % (change, path) for change, path in uncommitted]
+    else:
+        lines.append("Nothing is uncommitted.")
+    lines.append("A sync pulls this project's source from its origin.")
+    openDialog(state, "deploy-sync", {
+        "about": {"lines": lines},
+        "word": {"label": "Type %s to sync it" % row["id"], "exactly": row["id"], "required": "nothing is synced: the name typed is not %s" % row["id"]},
+    }, {"id": row["id"], "viewKey": viewKeyOf(state)})
+    return ""
+
+
+def submitDeploySync(state, dialog, button):
+    about = dialog["about"]
+    askCall(state, "deploy-sync", about["id"], callWords("deploy-sync", about["id"]) + [dialogValue(dialog, "word")], None, {"viewKey": about["viewKey"]})
+    return None
+
+
+ACTION_HANDLERS["deploy-sync"] = askDeploySync
+ACTION_FITS["deploy-sync"] = lambda state, row: not deploySyncRefusal(state, row)
+ACTION_REFUSALS["deploy-sync"] = deploySyncRefusal
+DIALOG_HANDLERS["deploy-sync"] = submitDeploySync
+ACTION_ANSWERS["deploy-sync"] = lambda text, about, width: ("the sync", [], "synced: " + about["id"])
+
+
 ## ---- the plugin: `Deploy Projects` ----
 
 registerPlugin({
@@ -222,9 +289,11 @@ registerPlugin({
          "for": "a project deployed from here", "on": ("projects:deploy-project",), "says": "deploy", "does": ("action", "deploy-start-again"), "calls": ("deploy-start",)},
         {"name": "deployoutput", "keys": ("o",), "menu": ("view", 3), "label": "~O~pen the last output", "status": "Open", "window": "list", "views": ("projects",),
          "for": "a project deployed from here", "on": ("projects:deploy-project",), "says": "open", "does": ("action", "deploy-open-output")},
+        {"name": "deploysync", "keys": ("s",), "menu": ("view", 3), "label": "~S~ync...", "status": "Sync", "window": "list", "views": ("projects",),
+         "for": "a project in a git checkout", "on": ("projects:deploy-project",), "says": "sync", "does": ("action", "deploy-sync"), "calls": ("deploy-sync",)},
     ),
     "integrates": {
-        "dashboard": {"needs": ({"ids": ("deploy-failed",), "from": "deployNeeds"},)},
+        "dashboard": {"needs": ({"ids": ("deploy-failed", "deploy-key-missing"), "from": "deployNeeds"},)},
         "list": {"alphabetical": ("projects",)},
     },
 })
