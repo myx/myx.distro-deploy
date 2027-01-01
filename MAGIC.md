@@ -113,4 +113,13 @@ Team-owned notes for the magic-* team.
 - A host that gave no answer to its last check stands in the Dashboard need Silent Hosts, which opens Hosts at that host. A host no project names any more is left out.
 - The task counts as done only with exit 0 and with no `⛔ ERROR:` line in the output.
 - A setting is shown by its name and by what is done with it, never by its value.
-- Planned, in this order: the needs of deploys in the list of problems, the routing with its difference, host checks by declared checks, and forms for the settings and the assets.
+- A setting is changed by `--manager-deploy-setting-set` of `myx.distro-.local`, for both screens. It writes one `define` line in the `project.inf` of the project itself. The provides of a project come after those of what it requires, so that line wins.
+- It takes only a setting whose every line sets one value (`create`, `change`, `define`, `re-set`, `upsert`, `delete`). The project read names them as `deploy-setting-free`. A list, a value from a file and a declared one stay with the source.
+- A value comes on the standard input and stands in no word, answer, log or record. A value is refused that the index, the installer or the shell of the host would each read in its own way.
+- The call takes the digest of the file that was shown, `deploy-setting-file`. Another file refuses it.
+- The routing is read by `--manager-deploy-route-read` and applied by `--manager-deploy-route-apply` of `myx.distro-.local`, for both screens. The read asks no router, because no tool can show what an apply would change there. The difference is counted from the file of the last apply made here, kept as `output/deploy/<project>/route-applied.json`.
+- An apply takes the plan of the read: a digest of the router, its host and the bytes of the file. The file is copied before the task is asked, and the task refuses where the source differs from that copy. The copy becomes the last one applied only after a clean end.
+- A router with more than one ssh host is refused there. `DeployRouting.fn.sh --project` joins the lines of such hosts into one wrong command.
+- An apply of the routing runs on the line `deploy` as the action `deploy-route`. The last deploys of a project leave it out.
+- Names of the structure file are shown, never its values.
+- Planned, in this order: the needs of deploys in the list of problems, host checks by declared checks, and the page of the assets.

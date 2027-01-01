@@ -85,9 +85,27 @@ At its end a deploy asks each of its hosts by ssh whether it still answers. The 
 
 A project whose last deploy from here failed stands in `Dashboard (Monitor)` under `Needs Attention`, as `Failed Deploys`.
 
-Planned:
+### Change a setting from a screen
 
-- the routing, with its difference shown before it is applied.
+`Change the value of a setting...`, key `v`, gives one setting of the selected project a new value. The Hub offers the same to the owner, as `Change a setting`.
+
+The dialog offers each setting that holds one value. The old value is not shown. A value takes no blank, quote, dollar sign or backslash.
+
+The value goes into the `project.inf` of that project alone, also where a project it requires sets it. The hosts get it with a deploy, after you ingest the source. The change is not committed.
+
+A list of values, and a value taken from a file, are not offered. Change them in the source.
+
+### Apply the routing from a screen
+
+`Routing` in the deploy console and in the Hub lists each router that takes a structure file from here. It names the last apply from here and the changes that wait for each.
+
+The page of a router names what an apply adds, changes and removes since that last apply. It also names what the file holds. No value of the file is shown, and no router is asked.
+
+`Apply the routing...`, key `p`, applies the file to that one router after you type its name. The Hub offers it to the owner. An apply sends the whole file, so what the file does not hold goes off the router. The dialog names each entry that goes.
+
+It runs as a task in the line `deploy`. Nothing starts where the file changed since the page was read, or where no ssh key is found for the router. An apply run by hand is not known here, and the difference is then counted from the last one made on a screen.
+
+A router with more than one ssh host is refused. Use `DeployRouting.fn.sh` for it.
 
 ## Selecting targets
 
